@@ -1,0 +1,46 @@
+:root {
+  /* Raw concrete palette */
+  --bone: #e8e4dc;
+  --concrete: #9a968e;
+  --ink: #111111;
+  --ink-soft: rgb(17 17 17 / 0.72); /* ≥ 5:1 on bone */
+  --ink-hair: rgb(17 17 17 / 0.22);
+  --signal: #ff4d00; /* accent only — never text on bone (2.6:1) */
+
+  --font-display: 'Clash Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --gutter: clamp(16px, 2.2vw, 36px);
+  --header-h: 64px;
+  --label-size: 11px;
+  --label-track: 0.08em;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --z-stage: 0;
+  --z-hud: 2;
+  --z-content: 3;
+  --z-header: 50;
+  --z-cursor: 100;
+}
+
+:root {
+  --night: #0e0e0d; /* ground of the dark construction section */
+}
+
+/*
+ * Dark scope: inside it "ink" is the foreground and "bone" the ground, so components
+ * written against --ink/--bone flip without their own dark rules.
+ * - the fixed header and cursor while the lights are out (data-theme set by src/ui/theme.ts)
+ * - the construction section, until its finale switches the lights back on (.is-lit)
+ * Bone-on-night contrast: 15.9:1; --ink-soft ≥ 7:1.
+ */
+[data-theme='dark'] .site-header,
+[data-theme='dark'] .cursor,
+.construct:not(.is-lit) {
+  --ink: #e8e4dc;
+  --bone: #0e0e0d;
+  --ink-soft: rgb(232 228 220 / 0.68);
+  --ink-hair: rgb(232 228 220 / 0.22);
+}

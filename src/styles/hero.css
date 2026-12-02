@@ -1,0 +1,580 @@
+/* ───────────────────────── Header ───────────────────────── */
+
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--z-header);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  height: var(--header-h);
+  padding: 0 var(--gutter);
+  font: 500 var(--label-size) / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  /* Explicit so the dark scope's --ink applies (body's colour is resolved at body). */
+  color: var(--ink);
+  transition: color 0.45s var(--ease-out);
+}
+
+.site-header .sound-toggle {
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    border-color 0.45s var(--ease-out);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  justify-self: start;
+  text-decoration: none;
+}
+
+.brand__mark {
+  font: 600 17px / 1 var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+.brand__sub {
+  color: var(--ink-soft);
+}
+
+.site-nav ul {
+  display: flex;
+  gap: clamp(14px, 2.4vw, 40px);
+}
+
+.site-nav a,
+.brand {
+  position: relative;
+  padding: 6px 0;
+}
+
+.site-nav a {
+  text-decoration: none;
+}
+
+.site-nav a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s var(--ease-out);
+}
+
+.site-nav a:hover::after,
+.site-nav a:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.sound-toggle {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.sound-toggle[hidden] {
+  display: none;
+}
+
+.sound-toggle:hover {
+  background: var(--ink);
+  color: var(--bone);
+}
+
+.sound-toggle:active {
+  transform: translateY(1px);
+}
+
+.sound-toggle__icon {
+  width: 16px;
+  height: 16px;
+}
+
+.sound-toggle__icon--on,
+.sound-toggle[aria-pressed='true'] .sound-toggle__icon--off {
+  display: none;
+}
+
+.sound-toggle[aria-pressed='true'] .sound-toggle__icon--on {
+  display: block;
+}
+
+.sound-toggle__state {
+  min-width: 3ch;
+  color: var(--ink-soft);
+}
+
+.sound-toggle:hover .sound-toggle__state {
+  color: inherit;
+}
+
+.sound-toggle[aria-pressed='true'] .sound-toggle__state::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  background: var(--signal);
+  vertical-align: 1px;
+}
+
+/* ───────────────────────── Hero ───────────────────────── */
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  /* Fixed-width column: the nowrap wordmark must never widen it (fitText reads the width). */
+  grid-template-columns: minmax(0, 1fr);
+  height: 100vh;
+  height: 100svh;
+  min-height: 540px;
+  overflow: hidden;
+  background: var(--bone);
+  isolation: isolate;
+}
+
+.hero__stage {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-stage);
+}
+
+/* Once the shared stage is live, the hero is a transparent window onto it. */
+.gl-ready .hero {
+  background: transparent;
+}
+
+.hero__poster,
+.hero__poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero__poster img {
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+
+/* JS on: the live corridor replaces the poster, unless WebGL is unavailable or motion is reduced. */
+.js .hero__poster {
+  display: none;
+}
+
+.js.gl-fallback .hero__poster {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .hero__poster {
+    display: block;
+  }
+}
+
+/* ── HUD ── */
+
+.hero__hud {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+  font: 500 var(--label-size) / 1.2 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud {
+  position: absolute;
+}
+
+.hud__k {
+  color: var(--ink-soft);
+}
+
+.hud__cross {
+  margin-right: 6px;
+}
+
+/* Top-left stack: cursor angle, then the portal index — clear of the lede below. */
+.hud--left {
+  top: calc(var(--header-h) + 14px);
+  left: var(--gutter);
+  display: grid;
+  gap: 7px;
+}
+
+.hud__line {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.hud__line--coords .hud__v {
+  margin-right: 10px;
+}
+
+.hud--readouts {
+  top: calc(var(--header-h) + 14px);
+  right: var(--gutter);
+  display: grid;
+  gap: 7px;
+  width: 210px;
+}
+
+.hud__row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud__rule {
+  height: 1px;
+  background: var(--ink-hair);
+}
+
+/* Preloader counter sits inside the arch outline as it draws. */
+.hud--counter {
+  top: 44%;
+  left: 50%;
+  translate: -50% -50%;
+  font-size: 13px;
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ── Title ── */
+
+.hero__title {
+  grid-row: 3;
+  position: relative;
+  z-index: var(--z-content);
+  margin: 0 var(--gutter);
+  /* Fallback until fitText measures the real width */
+  font: 600 var(--title-size, 37vw) / 0.74 var(--font-display);
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hero__title-visual {
+  display: inline-block;
+  /* --title-shift (fitText) centres the glyph ink, not the text box.
+     Optical bleed: the base of the letters sits on the viewport edge. */
+  transform: translate(var(--title-shift, 0px), 0.035em);
+}
+
+/* Clips only below the baseline (for the rise-in). Sides and top stay open so the
+   tight tracking never shaves the A's foot or the R's leg. */
+.char-mask {
+  display: inline-block;
+  vertical-align: bottom;
+  clip-path: polygon(-50% -50%, 150% -50%, 150% 100%, -50% 100%);
+}
+
+.char {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* ── Content ── */
+
+/* Three columns: lede left, CTA on the corridor's centre axis, right column balances. */
+.hero__content {
+  grid-row: 2;
+  position: relative;
+  z-index: var(--z-content);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 24px;
+  padding: 0 var(--gutter) clamp(16px, 2.6vh, 32px);
+}
+
+.hero__lede {
+  grid-column: 1;
+  justify-self: start;
+  max-width: 30ch;
+  font: 500 clamp(17px, 1.55vw, 26px) / 1.12 var(--font-display);
+  letter-spacing: -0.005em;
+}
+
+.cta {
+  grid-column: 2;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0 18px 0 22px;
+  border: 1px solid var(--ink);
+  background: var(--bone);
+  font: 500 clamp(18px, 1.4vw, 22px) / 1 var(--font-display);
+  text-decoration: none;
+  transition:
+    background-color 0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out);
+}
+
+.cta__icon {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.35s var(--ease-out);
+}
+
+.cta:hover,
+.cta:focus-visible {
+  background: var(--signal);
+  border-color: var(--signal);
+}
+
+.cta:hover .cta__icon,
+.cta:focus-visible .cta__icon {
+  transform: translateY(3px);
+}
+
+.cta:focus-visible {
+  outline-color: var(--ink);
+}
+
+.cta:active {
+  transform: translateY(1px);
+}
+
+/* ── Intro gating (set before first paint by the inline head script) ── */
+
+.intro-pending .hero__title-visual,
+.intro-pending [data-reveal] {
+  visibility: hidden;
+}
+
+/* ── Poster capture mode: canvas only ── */
+
+.poster-mode .site-header,
+.poster-mode .hero__hud,
+.poster-mode .hero__title,
+.poster-mode .hero__content,
+.poster-mode .skip-link {
+  display: none;
+}
+
+/* ───────────────────────── Crosshair cursor ───────────────────────── */
+
+.cursor {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-cursor);
+  pointer-events: none;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.has-cursor .cursor {
+  opacity: 1;
+}
+
+.has-cursor,
+.has-cursor * {
+  cursor: none !important;
+}
+
+.cursor__h,
+.cursor__v {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--ink-hair);
+}
+
+.cursor__h {
+  width: 100%;
+  height: 1px;
+}
+
+.cursor__v {
+  width: 1px;
+  height: 100%;
+}
+
+.cursor__box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--ink);
+  transition:
+    border-color 0.2s,
+    border-radius 0.2s;
+}
+
+.cursor.is-snapped .cursor__box {
+  border-color: var(--signal);
+  border-width: 1.5px;
+}
+
+.cursor__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font: 500 10px / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+
+.cursor.is-snapped:not(.is-point) .cursor__label {
+  opacity: 0;
+}
+
+/* Snapped onto a construction point: the box becomes a ring. */
+.cursor.is-point .cursor__box {
+  border-radius: 50%;
+}
+
+/* ───────────────────────── Section stubs (temporary) ───────────────────────── */
+
+.stub {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-height: 80vh;
+  padding: calc(var(--header-h) + 40px) var(--gutter) 56px;
+  border-top: 1px solid var(--ink-hair);
+  /* Opaque: slides over the fixed WebGL stage. */
+  background: var(--bone);
+}
+
+.stub__index {
+  font: 500 var(--label-size) / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  color: var(--ink-soft);
+}
+
+.stub__title {
+  font: 600 clamp(56px, 12vw, 200px) / 0.85 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.stub__title:focus-visible {
+  outline-offset: 8px;
+}
+
+.stub__note {
+  max-width: 40ch;
+  font-size: clamp(16px, 1.3vw, 20px);
+  color: var(--ink-soft);
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 28px var(--gutter);
+  border-top: 1px solid var(--ink-hair);
+  font: 500 var(--label-size) / 1.4 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* ───────────────────────── Responsive ───────────────────────── */
+
+@media (max-width: 699px) {
+  :root {
+    --header-h: 56px;
+  }
+
+  .site-header {
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+  }
+
+  .brand__sub {
+    display: none;
+  }
+
+  .site-nav {
+    justify-self: center;
+  }
+
+  .sound-toggle {
+    padding: 0 9px;
+  }
+
+  .sound-toggle__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .hud__line--coords,
+  .hud__row--secondary {
+    display: none;
+  }
+
+  .hud--readouts {
+    width: 168px;
+  }
+
+  /* Phone: one centred column on the corridor axis. */
+  .hero__content {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 18px;
+    text-align: center;
+  }
+
+  .hero__lede,
+  .cta {
+    grid-column: 1;
+    justify-self: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .site-nav ul {
+    gap: 10px;
+  }
+}
+
+/* ───────────────────────── Reduced motion ───────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link,
+  .site-nav a::after,
+  .cta,
+  .cta__icon {
+    transition: none;
+  }
+}
