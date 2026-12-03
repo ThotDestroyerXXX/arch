@@ -20,13 +20,14 @@ export function createCursor(reducedMotion: boolean): () => void {
   el.className = 'cursor'
   el.setAttribute('aria-hidden', 'true')
   el.innerHTML =
-    '<span class="cursor__h"></span><span class="cursor__v"></span><span class="cursor__box"></span><span class="cursor__label"></span>'
+    '<span class="cursor__h"></span><span class="cursor__v"></span><span class="cursor__box"></span><span class="cursor__lens"></span><span class="cursor__label"></span>'
   document.body.appendChild(el)
 
   const h = el.querySelector<HTMLElement>('.cursor__h')!
   const v = el.querySelector<HTMLElement>('.cursor__v')!
   const box = el.querySelector<HTMLElement>('.cursor__box')!
   const label = el.querySelector<HTMLElement>('.cursor__label')!
+  const lens = el.querySelector<HTMLElement>('.cursor__lens')!
 
   const dur = reducedMotion ? 0 : 0.18
   const to = (target: HTMLElement, prop: string, d = dur) => gsap.quickTo(target, prop, { duration: d, ease: 'power3' })
@@ -41,6 +42,8 @@ export function createCursor(reducedMotion: boolean): () => void {
 
   let snapped: Element | null = null
   let point = false
+  let lensShown = -1
+  let host: Element = document.body
   let lastLabel = ''
   const at = { x: -1, y: -1 }
   const rect = { x: 0, y: 0, w: 0, h: 0 }
@@ -60,9 +63,8 @@ export function createCursor(reducedMotion: boolean): () => void {
     label.textContent = text
   }
 
-  /** Radius and angle from the chapter's compass centre, in drawing units. */
-  const compassLabel = (x: number, y: number) => {
-    const c = state.construct.compass
+  /** Radius and angle from a compass centre on screen, in drawing units. */
+  const compassLabel = (x: number, y: number, c: { x: number; y: number; pxPerUnit: number } = state.construct.compass) => {
     const dx = (x - c.x) / c.pxPerUnit
     const dy = (c.y - y) / c.pxPerUnit
     let theta = (Math.atan2(dy, dx) * 180) / Math.PI
@@ -71,6 +73,13 @@ export function createCursor(reducedMotion: boolean): () => void {
   }
 
   const tick = () => {
+    // The study dialog sits in the top layer: the cursor follows it there.
+    const nextHost =
+      state.work.overlay.open || state.index.overlay.open ? (document.querySelector('dialog[open]') ?? document.body) : document.body
+    if (nextHost !== host) {
+      host = nextHost
+      host.appendChild(el)
+    }
     const p = state.pointer
     if (!p.active) return
     const c = state.construct
@@ -104,10 +113,32 @@ export function createCursor(reducedMotion: boolean): () => void {
       place(x - BOX / 2, y - BOX / 2, BOX, BOX)
     }
 
+    // Work: the x-ray lens ring (floors 01, 04) and the study labels.
+    const w = state.work
+    const lensOn = Math.round(w.pointer.lens * 50) / 50
+    if (lensOn !== lensShown) {
+      lensShown = lensOn
+      lens.style.opacity = String(lensOn)
+      lens.style.width = lens.style.height = `${w.pointer.radius * 2}px`
+      lens.style.margin = `${-w.pointer.radius}px 0 0 ${-w.pointer.radius}px`
+    }
+    if (lensOn > 0) lens.style.transform = `translate(${p.px}px, ${p.py}px)`
+
+    // Index: "Open · A-07", with R/θ from the arch's first centre when seen in elevation.
+    const ix = state.index
+    const indexLabel = ix.cursor
+      ? ix.compass.active
+        ? `${ix.cursor}  ${compassLabel(x, y, ix.compass)}`
+        : ix.cursor
+      : ''
     setLabel(
-      drawing
-        ? compassLabel(x, y)
-        : `${formatAngle(p.x * (state.hud.hfov / 2))} / ${formatAngle(p.y * (state.hud.vfov / 2))}`,
+      w.cursor
+        ? w.cursor
+        : indexLabel
+          ? indexLabel
+          : drawing
+          ? compassLabel(x, y)
+          : `${formatAngle(p.x * (state.hud.hfov / 2))} / ${formatAngle(p.y * (state.hud.vfov / 2))}`,
     )
   }
 
@@ -161,5 +192,6 @@ export function createCursor(reducedMotion: boolean): () => void {
     gsap.killTweensOf([h, v, box, label])
     hide()
     el.remove()
+    host = document.body
   }
 }

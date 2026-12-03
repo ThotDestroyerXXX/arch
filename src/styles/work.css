@@ -1,0 +1,703 @@
+/* ───────────────────────── 03 — Work: the descent ─────────────────────────
+   Static mode (default: no JS, reduced motion, no WebGL): four studies stacked, each
+   with its rendered poster and final numbers, then the plan sheet.
+   Live mode (html.work-live): one pinned viewport; the shared WebGL stage falls down
+   the shaft through the four floors and lands on the plan. GSAP drives the text. */
+
+.work {
+  position: relative;
+  padding: calc(var(--header-h) + 56px) var(--gutter) 112px;
+  border-top: 1px solid var(--ink-hair);
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.work__pin {
+  display: grid;
+  gap: clamp(40px, 6vw, 88px);
+}
+
+.work__hud {
+  display: none;
+}
+
+.work__title {
+  font: 600 clamp(56px, 12vw, 200px) / 0.85 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.work__title:focus {
+  outline: none;
+}
+
+.work__title:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 8px;
+}
+
+.work__lede {
+  max-width: 30ch;
+  margin-top: 20px;
+  font: 500 clamp(17px, 1.55vw, 26px) / 1.12 var(--font-display);
+  color: var(--ink-soft);
+}
+
+/* ── Floors (static: one study per row, poster beside its sheet) ── */
+
+.work__floors {
+  display: grid;
+  gap: clamp(56px, 7vw, 112px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.floor__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 48px);
+  align-items: end;
+}
+
+.floor__figure {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--ink-hair);
+  background: var(--bone);
+}
+
+.floor__figure img,
+.plan__figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.floor__code {
+  font: 500 var(--label-size) / 1.3 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.floor__title {
+  margin: 10px 0 12px;
+  font: 600 clamp(40px, 5vw, 88px) / 0.9 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.floor__title:focus {
+  outline: none;
+}
+
+.floor__title:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+}
+
+.floor__rule {
+  font: 500 clamp(16px, 1.25vw, 20px) / 1.25 var(--font-display);
+}
+
+.floor__spec {
+  max-width: 40ch;
+  margin-top: 8px;
+  font: 500 13px / 1.45 var(--font-mono);
+  color: var(--ink-soft);
+}
+
+.floor__data {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: 4px clamp(16px, 2vw, 32px);
+  margin: 18px 0 0;
+  font: 500 var(--label-size) / 1.3 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.floor__data > div {
+  display: grid;
+  gap: 6px;
+}
+
+.floor__data dt {
+  color: var(--ink-soft);
+}
+
+.floor__data dd {
+  margin: 0;
+  font-size: 13px;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.floor__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 18px;
+}
+
+.floor__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 var(--label-size) / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+}
+
+.floor__tag::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: var(--signal);
+}
+
+.floor__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px 0 16px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--bone);
+  font: 500 var(--label-size) / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.25s var(--ease-out),
+    color 0.25s var(--ease-out);
+}
+
+.floor__open[hidden] {
+  display: none;
+}
+
+.floor__open:hover,
+.floor__open:focus-visible {
+  background: var(--ink);
+  color: var(--bone);
+}
+
+.floor__open-icon {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.3s var(--ease-out);
+}
+
+.floor__open:hover .floor__open-icon,
+.floor__open:focus-visible .floor__open-icon {
+  transform: translate(2px, -2px);
+}
+
+/* ── Plan sheet ── */
+
+.plan {
+  margin: 0;
+}
+
+.plan__figure {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--ink-hair);
+}
+
+.plan__labels {
+  display: none;
+}
+
+.plan__caption {
+  margin-top: 14px;
+  font: 500 var(--label-size) / 1.3 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.rail--work {
+  display: none;
+}
+
+/* ───────────────────────── Live (pinned, WebGL) ───────────────────────── */
+
+.work-live .work {
+  padding: 0;
+  border-top: 0;
+  background: transparent;
+}
+
+.work-live .work__pin {
+  position: relative;
+  display: block;
+  height: 100vh;
+  height: 100svh;
+  min-height: 540px;
+  overflow: hidden;
+}
+
+.work-live .work__pin.is-over-study {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.work-live .work__hud {
+  position: absolute;
+  inset: calc(var(--header-h) + 14px) var(--gutter) auto;
+  z-index: var(--z-hud);
+  display: flex;
+  justify-content: space-between;
+  font: 500 var(--label-size) / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.work-live .work__hud .hud__line {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.work-live .work__hud .hud__v {
+  color: var(--ink);
+}
+
+.work-live .work__head,
+.work-live .floor__text {
+  position: absolute;
+  left: var(--gutter);
+  bottom: clamp(24px, 6vh, 64px);
+  z-index: var(--z-content);
+  max-width: min(520px, 40vw);
+  isolation: isolate;
+}
+
+/* A soft pool of bone behind the copy so concrete and hairlines never fight it. */
+.work-live .work__head::before,
+.work-live .floor__text::before {
+  content: '';
+  position: absolute;
+  inset: -64px -96px -48px -64px;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bone) 86%, transparent), transparent);
+  pointer-events: none;
+}
+
+.work-live .work__title {
+  font-size: clamp(64px, 11vw, 196px);
+}
+
+/* Hidden until the timeline brings them in. Opacity only: every study stays in the
+   reading order for assistive tech. */
+.work-live .work__lede,
+.work-live .floor__text,
+.work-live .plan__caption,
+.work-live .plan__labels li {
+  opacity: 0;
+}
+
+.work-live .work__floors {
+  display: block;
+}
+
+.work-live .floor__title {
+  font-size: clamp(40px, 4.6vw, 84px);
+}
+
+/* Off-hold floors can't be clicked through the invisible copy. */
+.work-live .floor:not(.is-hold) .floor__text {
+  pointer-events: none;
+}
+
+.work-live .floor__figure,
+.work-live .plan__figure {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  margin: 0;
+  aspect-ratio: auto;
+  border: 0;
+}
+
+/* Context lost mid-pin: the current study's poster stands in for the canvas. */
+.work-live.gl-fallback .floor.is-current .floor__figure,
+.work-live.gl-fallback .work.is-plan .plan__figure {
+  display: block;
+}
+
+.work-live .rail--work {
+  display: block;
+  position: absolute;
+  right: var(--gutter);
+  top: 50%;
+  z-index: var(--z-content);
+  translate: 0 -50%;
+}
+
+.work-live .plan {
+  position: static;
+}
+
+.work-live .plan__labels {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.work-live .plan__labels li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 6px;
+  translate: 0 calc(-100% - 6px);
+  background: var(--bone);
+  font: 500 var(--label-size) / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  white-space: nowrap;
+}
+
+.work-live .plan__caption {
+  position: absolute;
+  left: var(--gutter);
+  bottom: clamp(24px, 6vh, 64px);
+  z-index: var(--z-content);
+  max-width: min(340px, 30vw);
+  margin: 0;
+  color: var(--ink);
+}
+
+/* Fullscreen study open: the pinned copy steps aside for the model. */
+.work-live .work__pin > * {
+  transition: opacity 0.4s var(--ease-out);
+}
+
+.study-open .work-live .work__pin > *,
+.work-live.study-open .work__pin > * {
+  opacity: 0 !important;
+}
+
+.study-open .site-header {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* ───────────────────────── Study dialog ───────────────────────── */
+
+.study {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.study[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+}
+
+.study::backdrop {
+  background: transparent;
+}
+
+.study__view {
+  position: relative;
+  min-height: 0;
+  touch-action: none;
+}
+
+.study__view:focus {
+  outline: none;
+}
+
+.study__view:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -10px;
+}
+
+.study.is-quiet-focus .study__view:focus-visible {
+  outline: none;
+}
+
+.study.is-poster .study__view {
+  background: var(--bone);
+}
+
+.study__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.study__poster[hidden],
+.study__sprite[hidden],
+.study__hint[hidden] {
+  display: none;
+}
+
+/* Index arches without WebGL: their cell of the elevation plate, centred in the view. */
+.study__sprite {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  height: min(72%, 560px);
+  aspect-ratio: 1717 / 2239;
+  translate: -50% -50%;
+  background-image: url('/poster/index-sprite.jpg');
+  background-size: 600% 400%;
+  background-position: calc(var(--col) * 20%) calc(var(--row) * 33.3333%);
+  background-repeat: no-repeat;
+}
+
+.study__hint {
+  position: absolute;
+  left: var(--gutter);
+  bottom: clamp(20px, 4vh, 40px);
+  max-width: 34ch;
+  font: 500 var(--label-size) / 1.4 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.study__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: calc(var(--header-h) * 0.5) clamp(20px, 2.4vw, 36px) 28px;
+  overflow-y: auto;
+  border-left: 1px solid var(--ink-hair);
+  background: var(--bone);
+}
+
+.study__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.study__code,
+.study__tag {
+  font: 500 var(--label-size) / 1.3 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.study__close {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+  background: var(--bone);
+  font: 500 var(--label-size) / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.study__close:hover,
+.study__close:focus-visible {
+  background: var(--ink);
+  color: var(--bone);
+}
+
+.study__close kbd {
+  font: inherit;
+  opacity: 0.7;
+}
+
+.study__title {
+  font: 600 clamp(44px, 4.4vw, 76px) / 0.9 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.study__rule {
+  font: 500 17px / 1.25 var(--font-display);
+}
+
+.study__views {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border: 1px solid var(--ink);
+}
+
+.study.is-poster .study__views {
+  display: none;
+}
+
+.study__views button {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  border-left: 1px solid var(--ink);
+  background: transparent;
+  font: 500 10px / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.study__views button:first-child {
+  border-left: 0;
+}
+
+.study__views button[hidden] {
+  display: none;
+}
+
+.study__views button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bone);
+  box-shadow: inset 0 -3px 0 var(--signal);
+}
+
+.study__views button:focus-visible {
+  outline-offset: -4px;
+}
+
+.study__spec {
+  display: grid;
+  gap: 4px;
+  font: 500 13px / 1.45 var(--font-mono);
+  color: var(--ink-soft);
+}
+
+.study__data {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--ink-hair);
+  font: 500 12px / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.study__data > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ink-hair);
+}
+
+.study__data dt {
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.study__data dd {
+  margin: 0;
+}
+
+.study__tag {
+  margin-top: auto;
+}
+
+/* ───────────────────────── Responsive ───────────────────────── */
+
+@media (max-width: 899px) {
+  .floor__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 699px) {
+  .floor__figure,
+  .plan__figure {
+    aspect-ratio: 4 / 5;
+  }
+
+  .floor__figure img,
+  .plan__figure img {
+    object-position: 50% 30%;
+  }
+
+  .floor__data {
+    grid-template-columns: repeat(2, auto);
+    gap: 10px 28px;
+  }
+
+  .work-live .work__hud .hud__line--measure {
+    display: none;
+  }
+
+  .work-live .rail--work {
+    top: calc(var(--header-h) + 4px);
+    translate: none;
+  }
+
+  .work-live .work__head,
+  .work-live .floor__text,
+  .work-live .plan__caption {
+    right: var(--gutter);
+    max-width: none;
+  }
+
+  /* Phones: the copy is the bottom sheet; the spec line and data grid compact. */
+  .work-live .floor__spec {
+    display: none;
+  }
+
+  .work-live .floor__data {
+    grid-template-columns: repeat(4, auto);
+    gap: 4px 14px;
+    margin-top: 12px;
+  }
+
+  .work-live .floor__foot {
+    margin-top: 12px;
+  }
+
+  .study[open] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 46svh) minmax(0, 1fr);
+  }
+
+  .study__panel {
+    border-left: 0;
+    border-top: 1px solid var(--ink-hair);
+    padding-top: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floor__open,
+  .floor__open-icon,
+  .work-live .work__pin > * {
+    transition: none;
+  }
+}

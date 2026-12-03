@@ -6,6 +6,11 @@
 // Output (public/poster/):
 //   hero-{desktop,mobile}.jpg              the corridor
 //   construct-{1..4}-{desktop,mobile}.jpg  each chapter's finished construction
+//   work-{1..4}-{desktop,mobile}.jpg       each study, built, mid-hold
+//   work-plan-{desktop,mobile}.jpg         the plan sheet at the bottom of the shaft
+//   index-axo-{desktop,mobile}.jpg         the Index catalogue in axonometric (context lost)
+//   index-sprite.jpg                       6 × 4 elevations, one per static card (each cell
+//                                          1.716 × 2.239 modules: the viewport keeps that)
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
@@ -25,6 +30,13 @@ const targets = [
     { name: `construct-${n}-desktop`, query: `poster=construct-${n}`, ...DESKTOP },
     { name: `construct-${n}-mobile`, query: `poster=construct-${n}`, ...MOBILE },
   ]),
+  ...['1', '2', '3', '4', 'plan'].flatMap((n) => [
+    { name: `work-${n}-desktop`, query: `poster=work-${n}`, ...DESKTOP },
+    { name: `work-${n}-mobile`, query: `poster=work-${n}`, ...MOBILE },
+  ]),
+  { name: 'index-axo-desktop', query: 'poster=index-axo', ...DESKTOP },
+  { name: 'index-axo-mobile', query: 'poster=index-axo', ...MOBILE },
+  { name: 'index-sprite', query: 'poster=index-sprite', viewport: { width: 1380, height: 1200 }, scale: 2, coarse: false },
 ].filter((t) => t.name.includes(filter))
 
 await mkdir(outDir, { recursive: true })

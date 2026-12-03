@@ -237,18 +237,630 @@
         </div>
       </section>
 
-      <!-- Temporary section stubs: real anchors for the nav and the fly-through hand-off.
-           Each gets replaced when its section is designed. -->
-      <section class="stub" id="work" aria-labelledby="work-title">
-        <p class="stub__index">01</p>
-        <h2 class="stub__title" id="work-title" tabindex="-1">Work</h2>
-        <p class="stub__note">Featured studies — the next section to be built.</p>
+      <!-- 03 — Work: the descent. Static (no JS, reduced motion, no WebGL): four floors stacked,
+           each with its rendered poster. Live: one pin; the shared WebGL stage drops down a
+           shaft through four studies, each built with its own motion, and lands on the plan. -->
+      <section class="work" id="work" aria-labelledby="work-title" data-work>
+        <div class="work__pin" data-work-pin>
+          <div class="work__hud" aria-hidden="true" data-work-hud>
+            <div class="hud__line">
+              <span class="hud__k">Level</span> <span class="hud__v" data-w-level>+00.00 m</span>
+              <span class="hud__k">·</span> <span class="hud__k">Floor</span> <span class="hud__v" data-w-floor>00</span><span class="hud__k">/04</span>
+            </div>
+            <div class="hud__line hud__line--measure">
+              <span class="hud__k">Op</span> <span class="hud__v" data-w-op>Set out</span>
+              <span class="hud__k">·</span> <span class="hud__k">Load</span> <span class="hud__v" data-w-load>0</span> <span class="hud__k">kN</span>
+            </div>
+          </div>
+
+          <div class="work__head" data-work-head>
+            <h2 class="work__title" id="work-title" tabindex="-1">
+              <span class="sr-only">Work</span>
+              <span class="work__title-visual" aria-hidden="true" data-work-title>Work</span>
+            </h2>
+            <p class="work__lede" data-work-lede>Four studies, built on the way down a concrete shaft. Speculative and unbuilt.</p>
+          </div>
+
+          <nav class="rail rail--work" aria-label="Studies" data-work-rail>
+            <ol class="rail__list">
+              <li><a class="rail__link" href="#st-01" data-w-rail="0"><span class="rail__n">01</span><span class="rail__name">Aqueduct</span></a></li>
+              <li><a class="rail__link" href="#st-02" data-w-rail="1"><span class="rail__n">02</span><span class="rail__name">Nave</span></a></li>
+              <li><a class="rail__link" href="#st-03" data-w-rail="2"><span class="rail__n">03</span><span class="rail__name">Shell</span></a></li>
+              <li><a class="rail__link" href="#st-04" data-w-rail="3"><span class="rail__n">04</span><span class="rail__name">Gate</span></a></li>
+            </ol>
+          </nav>
+
+          <ol class="work__floors">
+            <li class="floor" id="st-01" data-floor="0">
+              <article class="floor__body" aria-labelledby="st-01-title">
+                <picture class="floor__figure">
+                  <source media="(max-width: 699px)" srcset="/poster/work-1-mobile.jpg" width="780" height="1688" />
+                  <img src="/poster/work-1-desktop.jpg" width="1920" height="1080" loading="lazy" decoding="async"
+                    alt="Render of ST-01, the aqueduct: a two-tier concrete arcade of semicircular arches receding into fog along a gridded floor." />
+                </picture>
+                <div class="floor__text" data-floor-text>
+                  <p class="floor__code">ST-01 <span aria-hidden="true">·</span> Floor 01 <span aria-hidden="true">·</span> −24.00&nbsp;m</p>
+                  <h3 class="floor__title" id="st-01-title" tabindex="-1">Aqueduct</h3>
+                  <p class="floor__rule">Roman · one centre on the springing line</p>
+                  <p class="floor__spec">Two-tier arcade, 14 bays at 3.00&nbsp;m centres. Rings of 11 voussoirs below, 7 above.</p>
+                  <dl class="floor__data">
+                    <div><dt>Span</dt><dd>2.20&nbsp;m</dd></div>
+                    <div><dt>Rise</dt><dd>1.10&nbsp;m</dd></div>
+                    <div><dt>Bays</dt><dd><span data-wread="count">14</span></dd></div>
+                    <div><dt>Load</dt><dd><span data-wread="load" data-study-load="5800">5 800</span>&nbsp;kN</dd></div>
+                  </dl>
+                  <p class="floor__foot">
+                    <span class="floor__tag">Speculative · unbuilt</span>
+                    <button class="floor__open" type="button" data-open-study="0" aria-haspopup="dialog" hidden>
+                      <span>Open study<span class="sr-only"> Aqueduct</span></span>
+                      <svg class="floor__open-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 17L17 7m0 0H9m8 0v8" /></svg>
+                    </button>
+                  </p>
+                </div>
+              </article>
+            </li>
+            <li class="floor" id="st-02" data-floor="1">
+              <article class="floor__body" aria-labelledby="st-02-title">
+                <picture class="floor__figure">
+                  <source media="(max-width: 699px)" srcset="/poster/work-2-mobile.jpg" width="780" height="1688" />
+                  <img src="/poster/work-2-desktop.jpg" width="1920" height="1080" loading="lazy" decoding="async"
+                    alt="Render of ST-02, the nave: pointed transverse and diagonal ribs crossing into a vault over five bays, seen from below." />
+                </picture>
+                <div class="floor__text" data-floor-text>
+                  <p class="floor__code">ST-02 <span aria-hidden="true">·</span> Floor 02 <span aria-hidden="true">·</span> −48.00&nbsp;m</p>
+                  <h3 class="floor__title" id="st-02-title" tabindex="-1">Nave</h3>
+                  <p class="floor__rule">Gothic · two centres, radius equals span</p>
+                  <p class="floor__spec">Quadripartite rib vault, 5 square bays of 6.00&nbsp;m. Transverse, diagonal and wall ribs.</p>
+                  <dl class="floor__data">
+                    <div><dt>Span</dt><dd>6.00&nbsp;m</dd></div>
+                    <div><dt>Rise</dt><dd>5.20&nbsp;m</dd></div>
+                    <div><dt>Rib stones</dt><dd><span data-wread="count">312</span></dd></div>
+                    <div><dt>Load</dt><dd><span data-wread="load" data-study-load="3430">3 430</span>&nbsp;kN</dd></div>
+                  </dl>
+                  <p class="floor__foot">
+                    <span class="floor__tag">Speculative · unbuilt</span>
+                    <button class="floor__open" type="button" data-open-study="1" aria-haspopup="dialog" hidden>
+                      <span>Open study<span class="sr-only"> Nave</span></span>
+                      <svg class="floor__open-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 17L17 7m0 0H9m8 0v8" /></svg>
+                    </button>
+                  </p>
+                </div>
+              </article>
+            </li>
+            <li class="floor" id="st-03" data-floor="2">
+              <article class="floor__body" aria-labelledby="st-03-title">
+                <picture class="floor__figure">
+                  <source media="(max-width: 699px)" srcset="/poster/work-3-mobile.jpg" width="780" height="1688" />
+                  <img src="/poster/work-3-desktop.jpg" width="1920" height="1080" loading="lazy" decoding="async"
+                    alt="Render of ST-03, the shell: a thin concrete canopy touching the floor at four corners, its edges arching up, strings drawn across its surface." />
+                </picture>
+                <div class="floor__text" data-floor-text>
+                  <p class="floor__code">ST-03 <span aria-hidden="true">·</span> Floor 03 <span aria-hidden="true">·</span> −72.00&nbsp;m</p>
+                  <h3 class="floor__title" id="st-03-title" tabindex="-1">Shell</h3>
+                  <p class="floor__rule">Parabolic · hung as a net, then inverted</p>
+                  <p class="floor__spec">Four-point shell on a 9.00&nbsp;m square. Every section parallel to a side is a parabola. 100&nbsp;mm thick.</p>
+                  <dl class="floor__data">
+                    <div><dt>Span</dt><dd>9.00&nbsp;m</dd></div>
+                    <div><dt>Rise</dt><dd>4.80&nbsp;m</dd></div>
+                    <div><dt>Strings</dt><dd><span data-wread="count">48</span></dd></div>
+                    <div><dt>Load</dt><dd><span data-wread="load" data-study-load="260">260</span>&nbsp;kN</dd></div>
+                  </dl>
+                  <p class="floor__foot">
+                    <span class="floor__tag">Speculative · unbuilt</span>
+                    <button class="floor__open" type="button" data-open-study="2" aria-haspopup="dialog" hidden>
+                      <span>Open study<span class="sr-only"> Shell</span></span>
+                      <svg class="floor__open-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 17L17 7m0 0H9m8 0v8" /></svg>
+                    </button>
+                  </p>
+                </div>
+              </article>
+            </li>
+            <li class="floor" id="st-04" data-floor="3">
+              <article class="floor__body" aria-labelledby="st-04-title">
+                <picture class="floor__figure">
+                  <source media="(max-width: 699px)" srcset="/poster/work-4-mobile.jpg" width="780" height="1688" />
+                  <img src="/poster/work-4-desktop.jpg" width="1920" height="1080" loading="lazy" decoding="async"
+                    alt="Render of ST-04, the gate: a concrete monolith on a podium with a rectangular opening cut through it; the orange cut-out block lies in front." />
+                </picture>
+                <div class="floor__text" data-floor-text>
+                  <p class="floor__code">ST-04 <span aria-hidden="true">·</span> Floor 04 <span aria-hidden="true">·</span> −96.00&nbsp;m</p>
+                  <h3 class="floor__title" id="st-04-title" tabindex="-1">Gate</h3>
+                  <p class="floor__rule">Brutalist · post and lintel on a 0.60&nbsp;m grid</p>
+                  <p class="floor__spec">Monolith cast in 9 lifts of 0.55&nbsp;m on a dropped podium. Opening cut out after the pour.</p>
+                  <dl class="floor__data">
+                    <div><dt>Span</dt><dd>2.70&nbsp;m</dd></div>
+                    <div><dt>Head</dt><dd>2.55&nbsp;m</dd></div>
+                    <div><dt>Lifts</dt><dd><span data-wread="count">9</span></dd></div>
+                    <div><dt>Load</dt><dd><span data-wread="load" data-study-load="2510">2 510</span>&nbsp;kN</dd></div>
+                  </dl>
+                  <p class="floor__foot">
+                    <span class="floor__tag">Speculative · unbuilt</span>
+                    <button class="floor__open" type="button" data-open-study="3" aria-haspopup="dialog" hidden>
+                      <span>Open study<span class="sr-only"> Gate</span></span>
+                      <svg class="floor__open-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 17L17 7m0 0H9m8 0v8" /></svg>
+                    </button>
+                  </p>
+                </div>
+              </article>
+            </li>
+          </ol>
+
+          <figure class="plan" data-work-plan>
+            <picture class="plan__figure">
+              <source media="(max-width: 699px)" srcset="/poster/work-plan-mobile.jpg" width="780" height="1688" />
+              <img src="/poster/work-plan-desktop.jpg" width="1920" height="1080" loading="lazy" decoding="async"
+                alt="Plan drawing of the four studies side by side: the aqueduct's row of piers, the nave's crossing ribs, the shell's contour lines and the gate's posts with its orange cut." />
+            </picture>
+            <ul class="plan__labels" aria-hidden="true">
+              <li data-plan-label="0">ST-01</li>
+              <li data-plan-label="1">ST-02</li>
+              <li data-plan-label="2">ST-03</li>
+              <li data-plan-label="3">ST-04</li>
+            </ul>
+            <figcaption class="plan__caption" data-plan-caption>Plan at −96.00&nbsp;m. Four studies, flattened onto one sheet.</figcaption>
+          </figure>
+        </div>
       </section>
-      <section class="stub" id="index" aria-labelledby="index-title">
-        <p class="stub__index">02</p>
-        <h2 class="stub__title" id="index-title" tabindex="-1">Index</h2>
-        <p class="stub__note">The full archive of studies — coming after Work.</p>
+
+      <!-- Fullscreen study: native modal dialog, shared by Work's studies and the Index's
+           arches. The model orbits in the shared WebGL stage behind it; without WebGL the
+           study's poster (or the arch's cell of the elevation plate) stands in. -->
+      <dialog class="study" aria-labelledby="study-title" data-study-dialog>
+        <div class="study__view" data-study-view tabindex="0" role="group" aria-roledescription="3D viewer"
+          aria-label="Study model" aria-describedby="study-hint">
+          <img class="study__poster" data-study-poster alt="" hidden />
+          <span class="study__sprite" data-study-sprite role="img" hidden></span>
+          <p class="study__hint" id="study-hint" data-study-hint>Drag or use the arrow keys to orbit. Plus and minus zoom.</p>
+        </div>
+        <div class="study__panel">
+          <div class="study__top">
+            <p class="study__code" data-study-code>ST-01</p>
+            <button class="study__close" type="button" data-study-close>
+              Close <kbd>Esc</kbd>
+            </button>
+          </div>
+          <h2 class="study__title" id="study-title" data-study-name>Aqueduct</h2>
+          <p class="study__rule" data-study-rule></p>
+          <div class="study__views" role="group" aria-label="Drawing" data-study-views>
+            <button type="button" aria-pressed="true" data-view="0">Orbit</button>
+            <button type="button" aria-pressed="false" data-view="1">Plan</button>
+            <button type="button" aria-pressed="false" data-view="2">Section</button>
+            <button type="button" aria-pressed="false" data-view="3">Elevation</button>
+            <button type="button" aria-pressed="false" data-view="4" hidden>Set-out</button>
+          </div>
+          <ul class="study__spec" data-study-spec></ul>
+          <dl class="study__data" data-study-data></dl>
+          <p class="study__tag" data-study-tag>Speculative · unbuilt. Load at 24&nbsp;kN/m³.</p>
+        </div>
+      </dialog>
+
+      <!-- 04 — Index: the parallèle. Static (no JS, reduced motion, no WebGL): 24 cards, each
+           with its elevation from one rendered plate. Live: one pin; Work's plan sheet tiles
+           out, the arches rise in a wave, drop to one elevation at one scale, settle into the
+           catalogue (view, sort, filter, scale) and fold back to a plan. -->
+      <section class="index" id="index" aria-labelledby="index-title" data-index>
+        <div class="index__pin" data-index-pin>
+          <div class="index__hud" aria-hidden="true" data-index-hud>
+            <div class="hud__line">
+              <span class="hud__k">View</span> <span class="hud__v" data-i-view>Plan</span>
+              <span class="hud__k">·</span> <span class="hud__k">Scale</span> <span class="hud__v" data-i-scale>Fit</span>
+            </div>
+            <div class="hud__line hud__line--measure">
+              <span class="hud__k">Arches</span> <span class="hud__v" data-i-count>24</span><span class="hud__k">/24</span>
+              <span class="hud__k">·</span> <span class="hud__k">Sort</span> <span class="hud__v" data-i-sort>Family</span>
+              <span class="hud__k">·</span> <span class="hud__k">θ</span> <span class="hud__v" data-i-tilt>90.0°</span>
+            </div>
+          </div>
+
+          <div class="index__head" data-index-head>
+            <h2 class="index__title" id="index-title" tabindex="-1">
+              <span class="sr-only">Index</span>
+              <span class="index__title-visual" aria-hidden="true" data-index-title>Index</span>
+            </h2>
+            <p class="index__lede" data-index-lede>Twenty-four arches in four families, drawn at one scale. Codes, set-out rules and real examples.</p>
+          </div>
+
+          <div class="index__controls" data-index-controls hidden>
+            <div class="index__group" role="group" aria-label="View">
+              <span class="index__glabel" aria-hidden="true">View</span>
+              <button type="button" aria-pressed="false" data-i-view-btn="0">Plan</button>
+              <button type="button" aria-pressed="true" data-i-view-btn="1">Axo</button>
+              <button type="button" aria-pressed="false" data-i-view-btn="2">Elev</button>
+            </div>
+            <div class="index__group" role="group" aria-label="Sort">
+              <span class="index__glabel" aria-hidden="true">Sort</span>
+              <button type="button" aria-pressed="true" data-i-sort-btn="family">Family</button>
+              <button type="button" aria-pressed="false" data-i-sort-btn="era">Era</button>
+              <button type="button" aria-pressed="false" data-i-sort-btn="proportion">Proportion</button>
+              <button type="button" aria-pressed="false" data-i-sort-btn="centres">Centres</button>
+            </div>
+            <div class="index__group" role="group" aria-label="Show">
+              <span class="index__glabel" aria-hidden="true">Show</span>
+              <button type="button" aria-pressed="true" data-i-filter="round">Round</button>
+              <button type="button" aria-pressed="true" data-i-filter="pointed">Pointed</button>
+              <button type="button" aria-pressed="true" data-i-filter="curved">Curved</button>
+              <button type="button" aria-pressed="true" data-i-filter="flat">Flat</button>
+            </div>
+            <div class="index__group" role="group" aria-label="Scale">
+              <span class="index__glabel" aria-hidden="true">Scale</span>
+              <button type="button" aria-pressed="true" data-i-scale-btn="fit">Fit</button>
+              <button type="button" aria-pressed="false" data-i-scale-btn="true">True</button>
+            </div>
+          </div>
+          <p class="sr-only" aria-live="polite" data-index-live></p>
+          <p class="index__readout" aria-hidden="true" data-index-readout></p>
+
+          <ol class="index__list" data-index-list>
+            <li class="arch" id="a-01" data-arch="0" data-family="round">
+              <span class="arch__fig" style="--col: 0; --row: 0" role="img" aria-label="Elevation of A-01, the semicircular arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-01-title" tabindex="-1"><span class="arch__code">A-01</span> <span class="arch__name">Semicircular</span></h3>
+              <p class="arch__rule">One centre on the springing line; the radius is half the span.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Round</dd></div>
+                <div><dt>Set-out</dt><dd>1 centre</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.50</dd></div>
+                <div><dt>Era</dt><dd>Roman</dd></div>
+                <div><dt>Example</dt><dd>Pont du Gard, river arch</dd></div>
+                <div><dt>Span</dt><dd data-arch-span>24.5&nbsp;m</dd></div>
+                <div><dt>Study</dt><dd><a href="#st-01">ST-01 Aqueduct</a></dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-01</span>
+              <button class="arch__open" type="button" data-arch-open="0" aria-haspopup="dialog" hidden><span class="sr-only">Open A-01 Semicircular</span></button>
+            </li>
+            <li class="arch" id="a-02" data-arch="1" data-family="round">
+              <span class="arch__fig" style="--col: 1; --row: 0" role="img" aria-label="Elevation of A-02, the segmental arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-02-title" tabindex="-1"><span class="arch__code">A-02</span> <span class="arch__name">Segmental</span></h3>
+              <p class="arch__rule">One centre below the springing line; less than a half circle.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Round</dd></div>
+                <div><dt>Set-out</dt><dd>1 centre</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.20</dd></div>
+                <div><dt>Era</dt><dd>Roman</dd></div>
+                <div><dt>Example</dt><dd>Anji Bridge, Zhaozhou, c. 605</dd></div>
+                <div><dt>Span</dt><dd data-arch-span>37&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-02</span>
+              <button class="arch__open" type="button" data-arch-open="1" aria-haspopup="dialog" hidden><span class="sr-only">Open A-02 Segmental</span></button>
+            </li>
+            <li class="arch" id="a-03" data-arch="2" data-family="round">
+              <span class="arch__fig" style="--col: 2; --row: 0" role="img" aria-label="Elevation of A-03, the stilted arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-03-title" tabindex="-1"><span class="arch__code">A-03</span> <span class="arch__name">Stilted</span></h3>
+              <p class="arch__rule">A half circle lifted on vertical legs above the imposts.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Round</dd></div>
+                <div><dt>Set-out</dt><dd>1 centre</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.75</dd></div>
+                <div><dt>Era</dt><dd>Byzantine</dd></div>
+                <div><dt>Example</dt><dd>Byzantine arcades</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;3&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-03</span>
+              <button class="arch__open" type="button" data-arch-open="2" aria-haspopup="dialog" hidden><span class="sr-only">Open A-03 Stilted</span></button>
+            </li>
+            <li class="arch" id="a-04" data-arch="3" data-family="round">
+              <span class="arch__fig" style="--col: 3; --row: 0" role="img" aria-label="Elevation of A-04, the horseshoe arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-04-title" tabindex="-1"><span class="arch__code">A-04</span> <span class="arch__name">Horseshoe</span></h3>
+              <p class="arch__rule">One centre above the springing line; the arc runs past the half circle.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Round</dd></div>
+                <div><dt>Set-out</dt><dd>1 centre</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.74</dd></div>
+                <div><dt>Era</dt><dd>Visigothic, 7th c.</dd></div>
+                <div><dt>Example</dt><dd>Great Mosque of Córdoba, from 785</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;3&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-04</span>
+              <button class="arch__open" type="button" data-arch-open="3" aria-haspopup="dialog" hidden><span class="sr-only">Open A-04 Horseshoe</span></button>
+            </li>
+            <li class="arch" id="a-05" data-arch="4" data-family="round">
+              <span class="arch__fig" style="--col: 4; --row: 0" role="img" aria-label="Elevation of A-05, the three-centred arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-05-title" tabindex="-1"><span class="arch__code">A-05</span> <span class="arch__name">Three-centred</span></h3>
+              <p class="arch__rule">Two tight arcs at the springings, one wide arc across the crown.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Round</dd></div>
+                <div><dt>Set-out</dt><dd>3 centres</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.33</dd></div>
+                <div><dt>Era</dt><dd>Late Gothic</dd></div>
+                <div><dt>Example</dt><dd>Late Gothic doorways</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;4&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-05</span>
+              <button class="arch__open" type="button" data-arch-open="4" aria-haspopup="dialog" hidden><span class="sr-only">Open A-05 Three-centred</span></button>
+            </li>
+            <li class="arch" id="a-06" data-arch="5" data-family="round">
+              <span class="arch__fig" style="--col: 5; --row: 0" role="img" aria-label="Elevation of A-06, the multifoil arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-06-title" tabindex="-1"><span class="arch__code">A-06</span> <span class="arch__name">Multifoil</span></h3>
+              <p class="arch__rule">Five lobes struck inside a round arch; they meet at cusps.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Round</dd></div>
+                <div><dt>Set-out</dt><dd>6 centres</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.55</dd></div>
+                <div><dt>Era</dt><dd>Córdoba, 10th c.</dd></div>
+                <div><dt>Example</dt><dd>Great Mosque of Córdoba, 961–976</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;2.5&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-06</span>
+              <button class="arch__open" type="button" data-arch-open="5" aria-haspopup="dialog" hidden><span class="sr-only">Open A-06 Multifoil</span></button>
+            </li>
+            <li class="arch" id="a-07" data-arch="6" data-family="pointed">
+              <span class="arch__fig" style="--col: 0; --row: 1" role="img" aria-label="Elevation of A-07, the equilateral arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-07-title" tabindex="-1"><span class="arch__code">A-07</span> <span class="arch__name">Equilateral</span></h3>
+              <p class="arch__rule">Two centres on the springing points; the radius equals the span.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Pointed</dd></div>
+                <div><dt>Set-out</dt><dd>2 centres</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.87</dd></div>
+                <div><dt>Era</dt><dd>Gothic, 12th c.</dd></div>
+                <div><dt>Example</dt><dd>ST-02 Nave, this site</dd></div>
+                <div><dt>Span</dt><dd data-arch-span>6.00&nbsp;m</dd></div>
+                <div><dt>Study</dt><dd><a href="#st-02">ST-02 Nave</a></dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-07</span>
+              <button class="arch__open" type="button" data-arch-open="6" aria-haspopup="dialog" hidden><span class="sr-only">Open A-07 Equilateral</span></button>
+            </li>
+            <li class="arch" id="a-08" data-arch="7" data-family="pointed">
+              <span class="arch__fig" style="--col: 1; --row: 1" role="img" aria-label="Elevation of A-08, the lancet arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-08-title" tabindex="-1"><span class="arch__code">A-08</span> <span class="arch__name">Lancet</span></h3>
+              <p class="arch__rule">Two centres outside the span; the radius is longer than the span.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Pointed</dd></div>
+                <div><dt>Set-out</dt><dd>2 centres</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>1.12</dd></div>
+                <div><dt>Era</dt><dd>Early English, c. 1180</dd></div>
+                <div><dt>Example</dt><dd>Lancet windows</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;1&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-08</span>
+              <button class="arch__open" type="button" data-arch-open="7" aria-haspopup="dialog" hidden><span class="sr-only">Open A-08 Lancet</span></button>
+            </li>
+            <li class="arch" id="a-09" data-arch="8" data-family="pointed">
+              <span class="arch__fig" style="--col: 2; --row: 1" role="img" aria-label="Elevation of A-09, the drop arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-09-title" tabindex="-1"><span class="arch__code">A-09</span> <span class="arch__name">Drop</span></h3>
+              <p class="arch__rule">Two centres inside the span; the radius is shorter than the span.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Pointed</dd></div>
+                <div><dt>Set-out</dt><dd>2 centres</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.67</dd></div>
+                <div><dt>Era</dt><dd>Gothic, 14th c.</dd></div>
+                <div><dt>Example</dt><dd>Gothic arcades</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;3&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-09</span>
+              <button class="arch__open" type="button" data-arch-open="8" aria-haspopup="dialog" hidden><span class="sr-only">Open A-09 Drop</span></button>
+            </li>
+            <li class="arch" id="a-10" data-arch="9" data-family="pointed">
+              <span class="arch__fig" style="--col: 3; --row: 1" role="img" aria-label="Elevation of A-10, the tudor arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-10-title" tabindex="-1"><span class="arch__code">A-10</span> <span class="arch__name">Tudor</span></h3>
+              <p class="arch__rule">Two tight arcs at the springings, two flat arcs meeting at a point.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Pointed</dd></div>
+                <div><dt>Set-out</dt><dd>4 centres</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.30</dd></div>
+                <div><dt>Era</dt><dd>Tudor, 1485–1603</dd></div>
+                <div><dt>Example</dt><dd>Tudor doorways</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;1.5&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-10</span>
+              <button class="arch__open" type="button" data-arch-open="9" aria-haspopup="dialog" hidden><span class="sr-only">Open A-10 Tudor</span></button>
+            </li>
+            <li class="arch" id="a-11" data-arch="10" data-family="pointed">
+              <span class="arch__fig" style="--col: 4; --row: 1" role="img" aria-label="Elevation of A-11, the ogee arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-11-title" tabindex="-1"><span class="arch__code">A-11</span> <span class="arch__name">Ogee</span></h3>
+              <p class="arch__rule">Convex at the springings, reversed to concave, meeting at a point.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Pointed</dd></div>
+                <div><dt>Set-out</dt><dd>4 centres</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.80</dd></div>
+                <div><dt>Era</dt><dd>Decorated, c. 1300</dd></div>
+                <div><dt>Example</dt><dd>Decorated windows and tombs</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;1.2&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-11</span>
+              <button class="arch__open" type="button" data-arch-open="10" aria-haspopup="dialog" hidden><span class="sr-only">Open A-11 Ogee</span></button>
+            </li>
+            <li class="arch" id="a-12" data-arch="11" data-family="pointed">
+              <span class="arch__fig" style="--col: 5; --row: 1" role="img" aria-label="Elevation of A-12, the trefoil arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-12-title" tabindex="-1"><span class="arch__code">A-12</span> <span class="arch__name">Trefoil</span></h3>
+              <p class="arch__rule">Two cusps inside a pointed arch: two side lobes and a pointed head.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Pointed</dd></div>
+                <div><dt>Set-out</dt><dd>4 centres</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.87</dd></div>
+                <div><dt>Era</dt><dd>Gothic, 13th c.</dd></div>
+                <div><dt>Example</dt><dd>Gothic tracery</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;1&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-12</span>
+              <button class="arch__open" type="button" data-arch-open="11" aria-haspopup="dialog" hidden><span class="sr-only">Open A-12 Trefoil</span></button>
+            </li>
+            <li class="arch" id="a-13" data-arch="12" data-family="curved">
+              <span class="arch__fig" style="--col: 0; --row: 2" role="img" aria-label="Elevation of A-13, the parabolic arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-13-title" tabindex="-1"><span class="arch__code">A-13</span> <span class="arch__name">Parabolic</span></h3>
+              <p class="arch__rule">A parabola: the line of thrust for a load spread evenly across the span.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Curved</dd></div>
+                <div><dt>Set-out</dt><dd>focus</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.32</dd></div>
+                <div><dt>Era</dt><dd>Industrial, 1884</dd></div>
+                <div><dt>Example</dt><dd>Garabit Viaduct, Eiffel, 1884</dd></div>
+                <div><dt>Span</dt><dd data-arch-span>165&nbsp;m</dd></div>
+                <div><dt>Study</dt><dd><a href="#st-03">ST-03 Shell</a></dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-13</span>
+              <button class="arch__open" type="button" data-arch-open="12" aria-haspopup="dialog" hidden><span class="sr-only">Open A-13 Parabolic</span></button>
+            </li>
+            <li class="arch" id="a-14" data-arch="13" data-family="curved">
+              <span class="arch__fig" style="--col: 1; --row: 2" role="img" aria-label="Elevation of A-14, the catenary arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-14-title" tabindex="-1"><span class="arch__code">A-14</span> <span class="arch__name">Catenary</span></h3>
+              <p class="arch__rule">A hanging chain, inverted: the line of thrust for its own weight.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Curved</dd></div>
+                <div><dt>Set-out</dt><dd>chain</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>1.40</dd></div>
+                <div><dt>Era</dt><dd>Sasanian, 6th c.</dd></div>
+                <div><dt>Example</dt><dd>Taq Kasra, Ctesiphon</dd></div>
+                <div><dt>Span</dt><dd data-arch-span>25&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-14</span>
+              <button class="arch__open" type="button" data-arch-open="13" aria-haspopup="dialog" hidden><span class="sr-only">Open A-14 Catenary</span></button>
+            </li>
+            <li class="arch" id="a-15" data-arch="14" data-family="curved">
+              <span class="arch__fig" style="--col: 2; --row: 2" role="img" aria-label="Elevation of A-15, the weighted catenary arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-15-title" tabindex="-1"><span class="arch__code">A-15</span> <span class="arch__name">Weighted catenary</span></h3>
+              <p class="arch__rule">A catenary corrected for a section that thins toward the crown.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Curved</dd></div>
+                <div><dt>Set-out</dt><dd>weighted chain</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>1.00</dd></div>
+                <div><dt>Era</dt><dd>Modern, 1965</dd></div>
+                <div><dt>Example</dt><dd>Gateway Arch, St. Louis, 1965</dd></div>
+                <div><dt>Span</dt><dd data-arch-span>192&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-15</span>
+              <button class="arch__open" type="button" data-arch-open="14" aria-haspopup="dialog" hidden><span class="sr-only">Open A-15 Weighted catenary</span></button>
+            </li>
+            <li class="arch" id="a-16" data-arch="15" data-family="curved">
+              <span class="arch__fig" style="--col: 3; --row: 2" role="img" aria-label="Elevation of A-16, the elliptical arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-16-title" tabindex="-1"><span class="arch__code">A-16</span> <span class="arch__name">Elliptical</span></h3>
+              <p class="arch__rule">Half an ellipse with its major axis on the springing line.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Curved</dd></div>
+                <div><dt>Set-out</dt><dd>2 foci</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.24</dd></div>
+                <div><dt>Era</dt><dd>Georgian, 1831</dd></div>
+                <div><dt>Example</dt><dd>London Bridge, Rennie, 1831</dd></div>
+                <div><dt>Span</dt><dd data-arch-span>46&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-16</span>
+              <button class="arch__open" type="button" data-arch-open="15" aria-haspopup="dialog" hidden><span class="sr-only">Open A-16 Elliptical</span></button>
+            </li>
+            <li class="arch" id="a-17" data-arch="16" data-family="curved">
+              <span class="arch__fig" style="--col: 4; --row: 2" role="img" aria-label="Elevation of A-17, the cycloid arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-17-title" tabindex="-1"><span class="arch__code">A-17</span> <span class="arch__name">Cycloid</span></h3>
+              <p class="arch__rule">Traced by a point on a circle rolling along the springing line.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Curved</dd></div>
+                <div><dt>Set-out</dt><dd>rolling circle</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.32</dd></div>
+                <div><dt>Era</dt><dd>Modern, 1972</dd></div>
+                <div><dt>Example</dt><dd>Kimbell Art Museum, Kahn, 1972</dd></div>
+                <div><dt>Span</dt><dd data-arch-span>6.10&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-17</span>
+              <button class="arch__open" type="button" data-arch-open="16" aria-haspopup="dialog" hidden><span class="sr-only">Open A-17 Cycloid</span></button>
+            </li>
+            <li class="arch" id="a-18" data-arch="17" data-family="curved">
+              <span class="arch__fig" style="--col: 5; --row: 2" role="img" aria-label="Elevation of A-18, the rampant arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-18-title" tabindex="-1"><span class="arch__code">A-18</span> <span class="arch__name">Rampant</span></h3>
+              <p class="arch__rule">Springings at different heights; two arcs of different radii.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Curved</dd></div>
+                <div><dt>Set-out</dt><dd>2 centres</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.68</dd></div>
+                <div><dt>Era</dt><dd>Gothic</dd></div>
+                <div><dt>Example</dt><dd>Stairs and flying buttresses</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;3&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-18</span>
+              <button class="arch__open" type="button" data-arch-open="17" aria-haspopup="dialog" hidden><span class="sr-only">Open A-18 Rampant</span></button>
+            </li>
+            <li class="arch" id="a-19" data-arch="18" data-family="flat">
+              <span class="arch__fig" style="--col: 0; --row: 3" role="img" aria-label="Elevation of A-19, the lintel arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-19-title" tabindex="-1"><span class="arch__code">A-19</span> <span class="arch__name">Lintel</span></h3>
+              <p class="arch__rule">One beam across two posts: no thrust, only bending.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Flat</dd></div>
+                <div><dt>Set-out</dt><dd>no centre</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.00</dd></div>
+                <div><dt>Era</dt><dd>Neolithic to Brutalism</dd></div>
+                <div><dt>Example</dt><dd>ST-04 Gate, this site</dd></div>
+                <div><dt>Span</dt><dd data-arch-span>2.70&nbsp;m</dd></div>
+                <div><dt>Study</dt><dd><a href="#st-04">ST-04 Gate</a></dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-19</span>
+              <button class="arch__open" type="button" data-arch-open="18" aria-haspopup="dialog" hidden><span class="sr-only">Open A-19 Lintel</span></button>
+            </li>
+            <li class="arch" id="a-20" data-arch="19" data-family="flat">
+              <span class="arch__fig" style="--col: 1; --row: 3" role="img" aria-label="Elevation of A-20, the flat arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-20-title" tabindex="-1"><span class="arch__code">A-20</span> <span class="arch__name">Flat</span></h3>
+              <p class="arch__rule">Voussoirs cut radial to a centre below; the soffit stays straight.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Flat</dd></div>
+                <div><dt>Set-out</dt><dd>1 centre</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.00</dd></div>
+                <div><dt>Era</dt><dd>Georgian, 18th c.</dd></div>
+                <div><dt>Example</dt><dd>Georgian brick openings</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;1.2&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-20</span>
+              <button class="arch__open" type="button" data-arch-open="19" aria-haspopup="dialog" hidden><span class="sr-only">Open A-20 Flat</span></button>
+            </li>
+            <li class="arch" id="a-21" data-arch="20" data-family="flat">
+              <span class="arch__fig" style="--col: 2; --row: 3" role="img" aria-label="Elevation of A-21, the corbel arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-21-title" tabindex="-1"><span class="arch__code">A-21</span> <span class="arch__name">Corbel</span></h3>
+              <p class="arch__rule">Each course oversails the one below until they meet: no voussoirs.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Flat</dd></div>
+                <div><dt>Set-out</dt><dd>no centre</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.90</dd></div>
+                <div><dt>Era</dt><dd>Mycenaean and Maya</dd></div>
+                <div><dt>Example</dt><dd>Labná, Yucatán</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;3&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-21</span>
+              <button class="arch__open" type="button" data-arch-open="20" aria-haspopup="dialog" hidden><span class="sr-only">Open A-21 Corbel</span></button>
+            </li>
+            <li class="arch" id="a-22" data-arch="21" data-family="flat">
+              <span class="arch__fig" style="--col: 3; --row: 3" role="img" aria-label="Elevation of A-22, the shouldered arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-22-title" tabindex="-1"><span class="arch__code">A-22</span> <span class="arch__name">Shouldered</span></h3>
+              <p class="arch__rule">A lintel raised on two corbels that project into the opening.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Flat</dd></div>
+                <div><dt>Set-out</dt><dd>no centre</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.22</dd></div>
+                <div><dt>Era</dt><dd>13th c.</dd></div>
+                <div><dt>Example</dt><dd>Caernarfon Castle, from 1283</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;1&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-22</span>
+              <button class="arch__open" type="button" data-arch-open="21" aria-haspopup="dialog" hidden><span class="sr-only">Open A-22 Shouldered</span></button>
+            </li>
+            <li class="arch" id="a-23" data-arch="22" data-family="flat">
+              <span class="arch__fig" style="--col: 4; --row: 3" role="img" aria-label="Elevation of A-23, the triangular arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-23-title" tabindex="-1"><span class="arch__code">A-23</span> <span class="arch__name">Triangular</span></h3>
+              <p class="arch__rule">Two straight slabs leaning together, mitred at the apex.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Flat</dd></div>
+                <div><dt>Set-out</dt><dd>no centre</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.50</dd></div>
+                <div><dt>Era</dt><dd>Anglo-Saxon</dd></div>
+                <div><dt>Example</dt><dd>Anglo-Saxon churches</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;1&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-23</span>
+              <button class="arch__open" type="button" data-arch-open="22" aria-haspopup="dialog" hidden><span class="sr-only">Open A-23 Triangular</span></button>
+            </li>
+            <li class="arch" id="a-24" data-arch="23" data-family="flat">
+              <span class="arch__fig" style="--col: 5; --row: 3" role="img" aria-label="Elevation of A-24, the relieving arch, with its span and rise dimensioned."></span>
+              <h3 class="arch__title" id="a-24-title" tabindex="-1"><span class="arch__code">A-24</span> <span class="arch__name">Relieving</span></h3>
+              <p class="arch__rule">An arch built over a lintel to carry the wall around it.</p>
+              <dl class="arch__data">
+                <div><dt>Family</dt><dd>Flat</dd></div>
+                <div><dt>Set-out</dt><dd>1 centre</dd></div>
+                <div><dt>Rise&nbsp;÷ span</dt><dd data-arch-rise>0.00</dd></div>
+                <div><dt>Era</dt><dd>Roman</dd></div>
+                <div><dt>Example</dt><dd>Roman walls and doorways</dd></div>
+                <div><dt>Typical span</dt><dd data-arch-span>c.&nbsp;2&nbsp;m</dd></div>
+              </dl>
+              <span class="arch__label" aria-hidden="true">A-24</span>
+              <button class="arch__open" type="button" data-arch-open="23" aria-haspopup="dialog" hidden><span class="sr-only">Open A-24 Relieving</span></button>
+            </li>
+          </ol>
+
+          <p class="index__caption" data-index-caption>Plan. Twenty-four footprints on one sheet.</p>
+        </div>
       </section>
+      <!-- Temporary section stub: a real anchor for the nav, replaced when About is designed. -->
       <section class="stub" id="about" aria-labelledby="about-title">
         <p class="stub__index">03</p>
         <h2 class="stub__title" id="about-title" tabindex="-1">About</h2>

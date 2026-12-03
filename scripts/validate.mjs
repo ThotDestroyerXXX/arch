@@ -4,8 +4,10 @@
 //
 // Scenarios: desktop full motion (intro, keyboard, fly-through, CTA, context loss), the pinned
 // construction section (chapters, HUD, rail, compass cursor, theme, lights-on, context loss),
-// mobile touch, prefers-reduced-motion, JavaScript disabled, WebGL disabled. Screenshots go to
-// outDir; any failed assertion or page error exits non-zero.
+// the Work descent (floors, HUD, rail, pointer mechanics, study overlay, deep links, plan,
+// context loss, draw calls), mobile touch, laptops, prefers-reduced-motion, JavaScript
+// disabled, WebGL disabled. Screenshots go to outDir; any failed assertion or page error
+// exits non-zero.
 //
 // Uses the real GPU when Chromium can reach one (scrubbed timelines then run at frame rate);
 // otherwise SwiftShader. Force SwiftShader with ARCH_GL=swiftshader.
@@ -14,6 +16,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkIndexDeepLink, checkIndexLayouts, checkIndexLive, checkIndexTouch, checkStaticIndex } from './validate-index.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const out = resolve(process.argv[2] ?? `${root}/.validation`)
@@ -181,6 +184,126 @@ async function checkStaticConstruct(page, label) {
   check(`${label}: all four chapters visible`, env.texts.length === 4 && env.texts.every((o) => o === '1'), env.texts.join(','))
   check(`${label}: chapter posters load`, env.posters.length === 4 && env.posters.every(Boolean), env.posters.join(','))
   check(`${label}: final numbers shown`, env.finals.length === 16 && env.finals.every((t) => /\d/.test(t)), env.finals.join(' '))
+}
+
+// ── Work ──
+
+const STUDY_IDS = ['st-01', 'st-02', 'st-03', 'st-04']
+const MECHANICS = ['lens', 'explode', 'spin', 'rebar']
+/** Mid-hold of each floor (src/work/schedule.ts), then the plan. */
+const HOLDS = [0.21, 0.44, 0.635, 0.894]
+
+/** Beats checked for layout collisions: [name, progress, the text block on screen]. */
+const workFrames = () => [
+  ['heading', 0.0, '.work__head'],
+  ...STUDY_IDS.map((id, i) => [id, HOLDS[i], '.floor.is-current .floor__text']),
+  ['plan', 1.0, '[data-plan-label], [data-plan-caption]'],
+]
+
+/** Scroll to a progress of the Work pin (0–1; <0 = release, >1 = after). */
+async function toWork(page, p) {
+  await page.evaluate((p) => {
+    const s = document.getElementById('work')
+    window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY + p * 7 * window.innerHeight)
+  }, p)
+  await page.waitForTimeout(1500)
+  await settleWork(page)
+}
+
+async function settleWork(page, limit = 20_000) {
+  let last = ''
+  let same = 0
+  const t0 = Date.now()
+  while (Date.now() - t0 < limit && same < 3) {
+    await page.waitForTimeout(350)
+    const now = await page.evaluate(
+      () => `${Math.round(window.scrollY)}|${document.querySelector('[data-w-level]')?.textContent}|${document.querySelector('[data-w-op]')?.textContent}`,
+    )
+    same = now === last ? same + 1 : 0
+    last = now
+  }
+}
+
+const readWork = (page) =>
+  page.evaluate(() => {
+    const s = document.getElementById('work')
+    const txt = (sel) => document.querySelector(sel)?.textContent.trim() ?? ''
+    return {
+      floor: txt('[data-w-floor]'),
+      op: txt('[data-w-op]'),
+      level: parseFloat(txt('[data-w-level]').replace('−', '-')),
+      load: txt('[data-w-load]').replace(/\s/g, ' '),
+      current: s.querySelector('.floor.is-current')?.id ?? null,
+      hold: s.querySelector('.floor.is-hold')?.id ?? null,
+      rail: s.querySelector('[data-w-rail].is-active')?.getAttribute('href')?.slice(1) ?? null,
+      mechanic: s.dataset.mechanic ?? '',
+      plan: s.classList.contains('is-plan'),
+      text: [...s.querySelectorAll('[data-floor-text]')].map((el) => Number(getComputedStyle(el).opacity).toFixed(2)),
+      theme: document.documentElement.dataset.theme ?? 'light',
+    }
+  })
+
+/** Hover a grid of points until the cursor reads "View" (the model's screen rect). */
+async function findModel(page) {
+  const vp = page.viewportSize()
+  for (const [fx, fy] of [[0.55, 0.45], [0.5, 0.4], [0.62, 0.5], [0.45, 0.35], [0.7, 0.4], [0.5, 0.55], [0.4, 0.5], [0.6, 0.3]]) {
+    const pt = { x: Math.round(vp.width * fx), y: Math.round(vp.height * fy) }
+    await page.mouse.move(pt.x, pt.y, { steps: 4 })
+    await page.waitForTimeout(250)
+    const label = await page.evaluate(() => document.querySelector('.cursor__label')?.textContent.trim())
+    if (label === 'View') return pt
+  }
+  return null
+}
+
+/** WebGL draw calls per animation frame (instrumented before any script runs). */
+const DRAW_COUNTER = () => {
+  const d = (window.__draws = { n: 0, frames: [] })
+  for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) {
+    const f = WebGL2RenderingContext.prototype[k]
+    WebGL2RenderingContext.prototype[k] = function (...a) {
+      d.n++
+      return f.apply(this, a)
+    }
+  }
+  const tick = () => {
+    d.frames.push(d.n)
+    if (d.frames.length > 60) d.frames.shift()
+    d.n = 0
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+/** Static (unpinned) Work section: floors readable, posters loaded, numbers final. */
+async function checkStaticWork(page, label, { js = true } = {}) {
+  await page.evaluate(() => document.getElementById('work').scrollIntoView())
+  await page.evaluate(() =>
+    Promise.all(
+      [...document.querySelectorAll('#work img')].map((img) => {
+        img.loading = 'eager'
+        return img.decode().catch(() => {})
+      }),
+    ),
+  )
+  await page.waitForTimeout(400)
+  const env = await page.evaluate(() => ({
+    live: document.documentElement.classList.contains('work-live'),
+    pinned: !!document.querySelector('#work .pin-spacer'),
+    texts: [...document.querySelectorAll('[data-floor-text]')].map((el) => getComputedStyle(el).opacity),
+    posters: [...document.querySelectorAll('#work img')].map((img) => img.complete && img.naturalWidth > 0),
+    finals: [...document.querySelectorAll('#work [data-wread]')].map((el) => el.textContent.replace(/\s+/g, ' ').trim()),
+    tags: [...document.querySelectorAll('#work .floor')].map((el) => /Speculative\s*·\s*unbuilt/i.test(el.textContent)),
+    buttons: [...document.querySelectorAll('[data-open-study]')].map((b) => !b.hidden && b.getClientRects().length > 0),
+    overflow: document.documentElement.scrollWidth > window.innerWidth,
+  }))
+  check(`${label}: work is static (no pin, not live)`, !env.live && !env.pinned)
+  check(`${label}: all four studies visible`, env.texts.length === 4 && env.texts.every((o) => o === '1'), env.texts.join(','))
+  check(`${label}: study and plan posters load`, env.posters.length === 5 && env.posters.every(Boolean), env.posters.join(','))
+  check(`${label}: final study numbers shown`, env.finals.join(' ') === '14 5 800 312 3 430 48 260 9 2 510', env.finals.join(' '))
+  check(`${label}: every study marked speculative · unbuilt`, env.tags.length === 4 && env.tags.every(Boolean))
+  check(`${label}: "Open study" buttons ${js ? 'shown' : 'hidden without JS'}`, env.buttons.length === 4 && env.buttons.every((b) => b === js), env.buttons.join(','))
+  check(`${label}: no horizontal overflow`, !env.overflow)
 }
 
 async function scrollTo(page, fraction) {
@@ -447,6 +570,286 @@ try {
     await ctx.close()
   }
 
+  // ── 1c. Work: the descent, desktop ──
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    await ctx.addInitScript(DRAW_COUNTER)
+    const page = await ctx.newPage()
+    const errors = watch(page, 'work')
+    await page.goto(BASE)
+    await introDone(page)
+    await page.mouse.move(1300, 120)
+
+    const h2 = await page.getByRole('heading', { level: 2, name: 'Work', exact: true }).count()
+    const env = await page.evaluate(() => ({
+      live: document.documentElement.classList.contains('work-live'),
+      split: document.querySelector('[data-work-title]').getAttribute('aria-hidden'),
+      articles: document.querySelectorAll('#work article').length,
+    }))
+    check('work: live mode (pinned descent in WebGL)', env.live)
+    check('work: h2 accessible name is exactly "Work" (split copy hidden)', h2 === 1 && env.split === 'true')
+    check('work: four study articles', env.articles === 4, String(env.articles))
+
+    // The tour: holds and the transitions between them.
+    const tour = [
+      ['release', -0.07],
+      ['heading', 0.0],
+      ['iris', 0.035],
+      ['fall', 0.06],
+      ['st-01', HOLDS[0]],
+      ['shatter', 0.28],
+      ['st-02', HOLDS[1]],
+      ['invert', 0.53],
+      ['st-03', HOLDS[2]],
+      ['slam', 0.72],
+      ['pour', 0.82],
+      ['st-04', HOLDS[3]],
+      ['rise', 0.96],
+      ['plan', 1.0],
+    ]
+    const seen = {}
+    const draws = {}
+    for (const [name, p] of tour) {
+      await toWork(page, p)
+      await page.screenshot({ path: `${out}/work-${name}.png` })
+      seen[name] = await readWork(page)
+      draws[name] = await page.evaluate(() => Math.max(...window.__draws.frames.slice(-30)))
+    }
+    STUDY_IDS.forEach((id, i) => {
+      const s = seen[id]
+      const shown = s.text.map((o, j) => (o === '1.00' ? j : -1)).filter((j) => j >= 0)
+      check(
+        `work: ${id} → floor, rail, text, HUD and mechanic agree`,
+        s.current === id && s.hold === id && s.rail === id && shown.length === 1 && shown[0] === i && s.floor === `0${i + 1}` && s.mechanic === MECHANICS[i],
+        JSON.stringify(s),
+      )
+    })
+    const levels = STUDY_IDS.map((id) => seen[id].level)
+    check('work: the camera descends floor by floor', levels.every((l, i) => i === 0 || l < levels[i - 1] - 10), levels.join(' → '))
+    check('work: no floor text during transitions', ['iris', 'shatter', 'invert', 'slam'].every((n) => seen[n].text.every((o) => Number(o) < 0.05)), ['iris', 'shatter', 'invert', 'slam'].map((n) => seen[n].text.join('/')).join(' '))
+    check('work: header theme stays light (bone ground)', Object.values(seen).every((s) => s.theme === 'light'), Object.values(seen).map((s) => s.theme).join(','))
+    check('work: load totals 12 000 kN at the plan', seen.plan.load === '12 000', seen.plan.load)
+    const maxDraws = Math.max(...Object.values(draws))
+    check('work: under 25 draw calls per frame at every beat', maxDraws > 0 && maxDraws < 25, JSON.stringify(draws))
+
+    // The plan sheet: four labelled panels and the caption, all on screen, clear of the chrome.
+    const plan = await page.evaluate(() => {
+      const vw = innerWidth
+      const vh = innerHeight
+      const labels = [...document.querySelectorAll('[data-plan-label]')].map((el) => {
+        const r = el.getBoundingClientRect()
+        return { o: Number(getComputedStyle(el).opacity), in: r.left >= 0 && r.right <= vw && r.top >= 0 && r.bottom <= vh, x: r.left, y: r.top }
+      })
+      const cap = document.querySelector('[data-plan-caption]')
+      return { labels, caption: Number(getComputedStyle(cap).opacity), plan: document.getElementById('work').classList.contains('is-plan') }
+    })
+    check('work: plan sheet labels ST-01…04 visible on screen', plan.plan && plan.labels.length === 4 && plan.labels.every((l) => l.o > 0.95 && l.in) && plan.caption > 0.95, JSON.stringify(plan))
+    const planHits = await overlapsOf(page, '.work__hud .hud__line, .rail--work, [data-plan-label], [data-plan-caption]')
+    check('work: plan labels clear of HUD, rail and caption', planHits.length === 0, planHits.join(', '))
+    const labelsGrid = plan.labels
+    check(
+      'work: plan panels sit on a square 2 × 2 grid',
+      Math.abs(labelsGrid[0].y - labelsGrid[1].y) < 2 && Math.abs(labelsGrid[2].y - labelsGrid[3].y) < 2 && Math.abs(labelsGrid[0].x - labelsGrid[2].x) < 2 && Math.abs(labelsGrid[1].x - labelsGrid[3].x) < 2,
+      JSON.stringify(labelsGrid.map((l) => [Math.round(l.x), Math.round(l.y)])),
+    )
+
+    // Pointer: one mechanic per floor, live only during its hold.
+    const engaged = () => page.evaluate(() => document.querySelector('[data-work-pin]').classList.contains('is-engaged'))
+    const cursor = () =>
+      page.evaluate(() => ({
+        label: document.querySelector('.cursor__label')?.textContent.trim(),
+        lens: Number(getComputedStyle(document.querySelector('.cursor__lens')).opacity),
+      }))
+
+    // 01 x-ray lens
+    await toWork(page, HOLDS[0])
+    const at1 = await findModel(page)
+    await page.waitForTimeout(900)
+    const lens1 = { at: at1, ...(await cursor()), engaged: await engaged() }
+    await page.screenshot({ path: `${out}/work-st-01-lens.png` })
+    check('work: 01 hover opens the x-ray lens, cursor reads "View"', !!at1 && lens1.label === 'View' && lens1.lens > 0.5 && lens1.engaged, JSON.stringify(lens1))
+
+    // 02 hover-explode, back together once the hold is over
+    await toWork(page, HOLDS[1])
+    const at2 = await findModel(page)
+    await page.waitForTimeout(1500)
+    const ex2 = { at: at2, engaged: await engaged(), lens: (await cursor()).lens }
+    await page.screenshot({ path: `${out}/work-st-02-explode.png` })
+    await toWork(page, 0.53)
+    const ex2After = await engaged()
+    check('work: 02 hover explodes the vault (no lens), and it closes after the hold', !!at2 && ex2.engaged && ex2.lens < 0.05 && !ex2After, JSON.stringify({ ...ex2, after: ex2After }))
+
+    // 03 drag-spin, springs back
+    await toWork(page, HOLDS[2])
+    const at3 = await findModel(page)
+    let spin3 = { at: at3 }
+    if (at3) {
+      await page.mouse.down()
+      await page.mouse.move(at3.x + 160, at3.y, { steps: 8 })
+      await page.mouse.move(at3.x + 320, at3.y, { steps: 8 })
+      spin3 = { ...spin3, during: await cursor(), engaged: await engaged() }
+      await page.screenshot({ path: `${out}/work-st-03-spin.png` })
+      await page.mouse.up()
+      await page.waitForTimeout(6000)
+      spin3.after = await engaged()
+      spin3.dialog = await page.evaluate(() => document.querySelector('[data-study-dialog]').open)
+    }
+    check('work: 03 drag spins the shell ("Spin"), it settles back, a drag never opens the study', !!at3 && spin3.during?.label === 'Spin' && spin3.engaged && !spin3.after && !spin3.dialog, JSON.stringify(spin3))
+
+    // 04 rebar lens + drag-spin
+    await toWork(page, HOLDS[3])
+    const at4 = await findModel(page)
+    await page.waitForTimeout(900)
+    const lens4 = { at: at4, ...(await cursor()), engaged: await engaged() }
+    await page.screenshot({ path: `${out}/work-st-04-rebar.png` })
+    let spun4 = false
+    if (at4) {
+      await page.mouse.down()
+      await page.mouse.move(at4.x - 260, at4.y, { steps: 10 })
+      await page.waitForTimeout(100)
+      spun4 = (await cursor()).label === 'Spin'
+      await page.mouse.up()
+      await page.waitForTimeout(5000)
+    }
+    check('work: 04 hover shows the rebar lens and drag spins the gate', !!at4 && lens4.lens > 0.5 && lens4.engaged && spun4, JSON.stringify({ ...lens4, spun4 }))
+
+    // Click the model → fullscreen study.
+    await toWork(page, HOLDS[1])
+    const click2 = await findModel(page)
+    const hashBefore = await page.evaluate(() => location.hash)
+    if (click2) await page.mouse.click(click2.x, click2.y)
+    await page.waitForTimeout(1600)
+    const opened = await page.evaluate(() => {
+      const d = document.querySelector('[data-study-dialog]')
+      return {
+        open: d.open,
+        hash: location.hash,
+        focusInside: d.contains(document.activeElement),
+        stopped: document.documentElement.classList.contains('lenis-stopped'),
+        studyOpen: document.documentElement.classList.contains('study-open'),
+        title: document.querySelector('[data-study-name]').textContent.trim(),
+      }
+    })
+    check('work: clicking the model opens study ST-02 (#work/st-02, focus inside, scroll locked)', opened.open && opened.hash === '#work/st-02' && opened.focusInside && opened.stopped && opened.studyOpen && opened.title === 'Nave', JSON.stringify(opened))
+    await page.mouse.move(420, 450, { steps: 6 })
+    await page.waitForTimeout(400)
+    const dragLabel = (await cursor()).label
+    await page.screenshot({ path: `${out}/work-study-orbit.png` })
+    check('work: cursor reads "Drag" over the study model', dragLabel === 'Drag', dragLabel)
+    // Orbit by drag, then each drawing.
+    await page.mouse.down()
+    await page.mouse.move(620, 420, { steps: 10 })
+    await page.mouse.up()
+    await page.waitForTimeout(800)
+    const pressed = []
+    for (const v of [1, 2, 3]) {
+      await page.click(`[data-view="${v}"]`)
+      await page.waitForTimeout(1600)
+      await page.screenshot({ path: `${out}/work-study-view-${v}.png` })
+      pressed.push(await page.evaluate(() => [...document.querySelectorAll('[data-view]:not([hidden])')].map((b) => b.getAttribute('aria-pressed')).join('')))
+    }
+    check('work: plan / section / elevation buttons toggle aria-pressed', pressed.join(' ') === 'falsetruefalsefalse falsefalsetruefalse falsefalsefalsetrue', pressed.join(' '))
+    check('work: the Index-only set-out view is hidden for studies', await page.evaluate(() => document.querySelector('[data-view="4"]').hidden))
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(1200)
+    const closed = await page.evaluate(() => ({
+      open: document.querySelector('[data-study-dialog]').open,
+      hash: location.hash,
+      focus: document.activeElement?.getAttribute('data-open-study'),
+      stopped: document.documentElement.classList.contains('lenis-stopped'),
+    }))
+    check('work: Esc closes the study, restores the hash, returns focus, unlocks scroll', !closed.open && closed.hash === hashBefore && closed.focus === '1' && !closed.stopped, JSON.stringify({ ...closed, hashBefore }))
+
+    // Open from the floor's button, close with history Back.
+    await toWork(page, HOLDS[2])
+    await page.click('[data-open-study="2"]')
+    await page.waitForTimeout(1400)
+    const viaButton = await page.evaluate(() => [document.querySelector('[data-study-dialog]').open, location.hash])
+    await page.goBack()
+    await page.waitForTimeout(1200)
+    const afterBack = await page.evaluate(() => [document.querySelector('[data-study-dialog]').open, location.hash])
+    check('work: "Open study" opens ST-03; history Back closes it', viaButton[0] && viaButton[1] === '#work/st-03' && !afterBack[0] && afterBack[1] !== '#work/st-03', JSON.stringify({ viaButton, afterBack }))
+
+    // Rail: keyboard-operable, lands on the floor and focuses its title.
+    await toWork(page, HOLDS[0])
+    await page.focus('[data-w-rail="1"]')
+    await page.keyboard.press('Tab')
+    const railFocus = await page.evaluate(() => {
+      const s = getComputedStyle(document.activeElement)
+      return document.activeElement?.getAttribute('data-w-rail') === '2' && s.outlineStyle !== 'none' && s.outlineWidth !== '0px'
+    })
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(2600)
+    await settleWork(page)
+    const railed = await readWork(page)
+    const railFocusId = await page.evaluate(() => document.activeElement?.id)
+    await page.screenshot({ path: `${out}/work-rail-st-03.png` })
+    check('work: rail link focus is visible', railFocus)
+    check('work: rail link lands on its floor and focuses its title', railFocusId === 'st-03-title' && railed.current === 'st-03' && railed.hold === 'st-03', JSON.stringify({ railFocusId, ...railed }))
+
+    // After the pin: the plan holds still (labels with it) and hands its sheet to the Index.
+    await toWork(page, 1.12)
+    await page.screenshot({ path: `${out}/work-exit.png` })
+    const exit = await page.evaluate(() => ({
+      top: document.querySelector('[data-plan-label]').getBoundingClientRect().top,
+      planOpacity: Number(getComputedStyle(document.querySelector('[data-work-plan]')).opacity),
+    }))
+    check(
+      'work: after the pin the plan holds still and hands over to the Index',
+      Math.abs(exit.top - plan.labels[0].y) < 8 && exit.planOpacity < 0.2,
+      JSON.stringify({ from: Math.round(plan.labels[0].y), ...exit }),
+    )
+
+    // Context loss mid-pin → the current floor's poster stands in.
+    await toWork(page, HOLDS[2])
+    await page.evaluate(() => document.querySelector('.gl canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+    await page.waitForTimeout(1500)
+    const lost = await page.evaluate(() => {
+      const fig = document.querySelector('#st-03 .floor__figure')
+      const img = fig.querySelector('img')
+      const hit = document.elementFromPoint(innerWidth * 0.62, innerHeight * 0.4)
+      return {
+        fallback: document.documentElement.classList.contains('gl-fallback'),
+        figure: getComputedStyle(fig).display,
+        loaded: img.complete && img.naturalWidth > 0,
+        onTop: hit?.closest('.floor__figure') ? 'poster' : `${hit?.tagName.toLowerCase()}.${hit?.className}`,
+      }
+    })
+    await page.screenshot({ path: `${out}/work-context-lost.png` })
+    check('work: context loss mid-pin shows the floor poster', lost.fallback && lost.figure !== 'none' && lost.loaded && lost.onTop === 'poster', JSON.stringify(lost))
+
+    check('work: no page errors', errors.length === 0, errors.join(' | '))
+    await ctx.close()
+  }
+
+  // ── 1d. Work deep link: /#work/st-03 lands on floor 03 and opens it ──
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    const errors = watch(page, 'deeplink')
+    await page.goto(`${BASE}#work/st-03`)
+    const ok = await page
+      .waitForFunction(() => document.querySelector('[data-study-dialog]')?.open, null, { timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false)
+    await page.waitForTimeout(1600)
+    const env = await readWork(page)
+    const title = await page.evaluate(() => document.querySelector('[data-study-name]').textContent.trim())
+    await page.screenshot({ path: `${out}/work-deeplink-st-03.png` })
+    check('deep link: #work/st-03 opens the Shell study on floor 03', ok && title === 'Shell' && env.current === 'st-03' && env.floor === '03', JSON.stringify({ ok, title, ...env }))
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(1200)
+    const after = await page.evaluate(() => [document.querySelector('[data-study-dialog]').open, location.hash])
+    check('deep link: Esc closes to #work, still on floor 03', !after[0] && after[1] === '#work' && (await readWork(page)).current === 'st-03', JSON.stringify(after))
+    check('deep link: no page errors', errors.length === 0, errors.join(' | '))
+    await ctx.close()
+  }
+
+  // ── 1e. Index: the parallèle (live, catalogue, dialog), and its deep link ──
+  const ix = { browser, BASE, out, check, watch, introDone, DRAW_COUNTER }
+  await checkIndexLive(ix)
+  await checkIndexDeepLink(ix)
+
   // ── 2. Mobile, touch ──
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
@@ -482,6 +885,28 @@ try {
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
     check('mobile: construction HUD, rail and text do not overlap', collisions.length === 0, collisions.join(' | '))
     check('mobile: no horizontal overflow in the construction', !wide)
+
+    // Work descent: HUD, rail and floor text never collide; a tap on the model opens the study.
+    const workHits = []
+    for (const [name, p, text] of workFrames()) {
+      await toWork(page, p)
+      await page.screenshot({ path: `${out}/mobile-work-${name}.png` })
+      const hits = await overlapsOf(page, `.work__hud .hud__line, .rail--work, ${text}`)
+      if (hits.length) workHits.push(`${name}: ${hits.join(', ')}`)
+    }
+    check('mobile: work HUD, rail and floor text do not overlap', workHits.length === 0, workHits.join(' | '))
+    await toWork(page, HOLDS[0])
+    await page.touchscreen.tap(180, 300)
+    await page.waitForTimeout(1800)
+    const tapped = await page.evaluate(() => [document.querySelector('[data-study-dialog]').open, location.hash])
+    await page.screenshot({ path: `${out}/mobile-work-study.png` })
+    const sheet = await overlapsOf(page, '.study__view, .study__panel')
+    await page.tap('[data-study-close]')
+    await page.waitForTimeout(1200)
+    const tapClosed = await page.evaluate(() => document.querySelector('[data-study-dialog]').open)
+    check('mobile: tapping the model opens the study; Close closes it', tapped[0] && tapped[1] === '#work/st-01' && !tapClosed, JSON.stringify({ tapped, tapClosed }))
+    check('mobile: study view and panel stack without overlap', sheet.length === 0, sheet.join(', '))
+    check('mobile: no horizontal overflow in the work section', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)))
     check('mobile: no page errors', errors.length === 0, errors.join(' | '))
     await ctx.close()
   }
@@ -497,9 +922,28 @@ try {
     await page.waitForTimeout(600)
     await page.screenshot({ path: `${out}/laptop-${vp.width}-intro-end.png` })
     checkLayout(label, await heroLayout(page))
+    await page.mouse.move(vp.width - 40, 120)
+    const workHits = []
+    for (const [name, p, text] of workFrames()) {
+      await toWork(page, p)
+      await page.screenshot({ path: `${out}/laptop-${vp.width}-work-${name}.png` })
+      const hits = await overlapsOf(page, `.work__hud .hud__line, .rail--work, ${text}`)
+      if (hits.length) workHits.push(`${name}: ${hits.join(', ')}`)
+    }
+    check(`${label}: work HUD, rail, floor text and plan labels do not overlap`, workHits.length === 0, workHits.join(' | '))
+    const offscreen = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-plan-label], [data-plan-caption]')]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).length,
+    )
+    check(`${label}: plan labels and caption on screen`, offscreen === 0, String(offscreen))
     check(`${label}: no page errors`, errors.length === 0, errors.join(' | '))
     await ctx.close()
   }
+
+  // ── 2c. Index on touch and laptop viewports ──
+  await checkIndexTouch(ix)
+  await checkIndexLayouts(ix)
 
   // ── 3. Reduced motion ──
   {
@@ -524,6 +968,46 @@ try {
     await page.screenshot({ path: `${out}/reduced-2-construction.png` })
     const theme = await page.evaluate(() => document.documentElement.dataset.theme ?? 'light')
     check('reduced: header turns bone over the dark section', theme === 'dark', theme)
+
+    await checkStaticWork(page, 'reduced')
+    await page.screenshot({ path: `${out}/reduced-3-work.png`, fullPage: false })
+    // The study dialog works without WebGL: poster, focus on Close, hash, Esc.
+    await page.click('[data-open-study="1"]')
+    await page.waitForTimeout(600)
+    const dlg = await page.evaluate(() => {
+      const img = document.querySelector('[data-study-poster]')
+      return {
+        open: document.querySelector('[data-study-dialog]').open,
+        hash: location.hash,
+        focus: document.activeElement?.hasAttribute('data-study-close'),
+        poster: !img.hidden && img.complete && img.naturalWidth > 0,
+      }
+    })
+    await page.screenshot({ path: `${out}/reduced-4-study.png` })
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(400)
+    const dlgClosed = await page.evaluate(() => [document.querySelector('[data-study-dialog]').open, document.activeElement?.getAttribute('data-open-study')])
+    check('reduced: study dialog opens with its poster, focus on Close, #work/st-02', dlg.open && dlg.focus && dlg.poster && dlg.hash === '#work/st-02', JSON.stringify(dlg))
+    check('reduced: Esc closes the dialog and returns focus to its button', !dlgClosed[0] && dlgClosed[1] === '1', JSON.stringify(dlgClosed))
+
+    // Content: the numbers printed on each floor equal the study data (src/work/content.ts).
+    const mismatches = []
+    for (let i = 0; i < 4; i++) {
+      await page.click(`[data-open-study="${i}"]`)
+      await page.waitForTimeout(300)
+      const rows = await page.evaluate((i) => {
+        const pairs = (dl) => Object.fromEntries([...dl.querySelectorAll('dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()]))
+        return { floor: pairs(document.querySelectorAll('.floor__data')[i]), panel: pairs(document.querySelector('[data-study-data]')) }
+      }, i)
+      for (const [k, v] of Object.entries(rows.floor)) if (rows.panel[k] !== v) mismatches.push(`${STUDY_IDS[i]} ${k}: ${v} ≠ ${rows.panel[k]}`)
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(300)
+    }
+    check('reduced: floor numbers equal the study data', mismatches.length === 0, mismatches.join(' | '))
+
+    await page.locator('#index').scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${out}/reduced-5-index.png` })
+    await checkStaticIndex(page, 'reduced', { out, check })
     check('reduced: no page errors', errors.length === 0, errors.join(' | '))
     await ctx.close()
   }
@@ -547,6 +1031,9 @@ try {
       imgs: document.querySelectorAll('#construction picture img').length,
     }))
     check('no-js: construction chapters readable with posters', statics.texts.length === 4 && statics.texts.every((o) => o === '1') && statics.imgs === 4, JSON.stringify(statics))
+    await checkStaticWork(page, 'no-js', { js: false })
+    await checkStaticIndex(page, 'no-js', { js: false, check })
+    await page.screenshot({ path: `${out}/nojs-2-work.png` })
     await ctx.close()
   }
 } finally {
@@ -566,6 +1053,9 @@ try {
     check('no-webgl: poster fallback + intro completes', fallback && (await posterVisible(page)))
     await checkStaticConstruct(page, 'no-webgl')
     await page.screenshot({ path: `${out}/nowebgl-2-construction.png` })
+    await checkStaticWork(page, 'no-webgl')
+    await page.screenshot({ path: `${out}/nowebgl-3-work.png` })
+    await checkStaticIndex(page, 'no-webgl', { out, check })
     check('no-webgl: no page errors', errors.length === 0, errors.join(' | '))
   } finally {
     await noGl.close()

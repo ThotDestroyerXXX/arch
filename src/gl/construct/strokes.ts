@@ -24,6 +24,9 @@ export interface StrokeDef {
   dash: number
   /** Marker / snap id, −1 otherwise. */
   id: number
+  /** Grouped strokes (Index): owner group (−1 = none) and reveal channel 0–3. */
+  group?: number
+  channel?: number
 }
 
 export interface SnapPoint {
@@ -53,6 +56,15 @@ export const ids = { next: 0 }
 export class Sketch {
   readonly strokes: StrokeDef[] = []
   readonly points: SnapPoint[] = []
+  private group = -1
+  private channel = 0
+
+  /** Strokes pushed from now on belong to `group`, revealed by `channel` (GROUPED shader). */
+  setGroup(group: number, channel = 0): this {
+    this.group = group
+    this.channel = channel
+    return this
+  }
 
   line(a: V3, b: V3, w: Window, o: StyleOpts = {}): this {
     return this.push(KIND.line, a, b, ZERO, w, o)
@@ -87,6 +99,8 @@ export class Sketch {
       mode: MODE.line,
       dash: 0,
       id,
+      group: this.group,
+      channel: this.channel,
     })
     this.points.push({ id, p: new Vector3(p[0], p[1], p[2]), t })
     return this
@@ -127,24 +141,27 @@ export class Sketch {
       mode,
       dash: o.dash ?? 0,
       id: -1,
+      group: this.group,
+      channel: this.channel,
     })
     return this
   }
 }
 
-/** One instanced strip geometry holding every stroke of a drawing. */
-export function createStrokeGeometry(strokes: StrokeDef[]): InstancedBufferGeometry {
+/** One instanced strip geometry holding every stroke of a drawing (`samples` per stroke:
+ *  match the shader's SAMPLES define). */
+export function createStrokeGeometry(strokes: StrokeDef[], samples = SAMPLES): InstancedBufferGeometry {
   const g = new InstancedBufferGeometry()
 
-  const n = SAMPLES + 1
+  const n = samples + 1
   const pos = new Float32Array(n * 2 * 3)
   for (let i = 0; i < n; i++) {
-    const s = i / SAMPLES
+    const s = i / samples
     pos.set([s, -1, 0], i * 6)
     pos.set([s, 1, 0], i * 6 + 3)
   }
   const index: number[] = []
-  for (let i = 0; i < SAMPLES; i++) {
+  for (let i = 0; i < samples; i++) {
     const a = i * 2
     index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
   }
@@ -158,7 +175,9 @@ export function createStrokeGeometry(strokes: StrokeDef[]): InstancedBufferGeome
   const p2 = new Float32Array(count * 3)
   const time = new Float32Array(count * 4)
   const extra = new Float32Array(count * 2)
+  const group = new Float32Array(count * 2)
   strokes.forEach((s, i) => {
+    group.set([s.group ?? -1, s.channel ?? 0], i * 2)
     kind.set([s.kind, s.width, s.mode, s.dash], i * 4)
     p0.set(s.p0, i * 3)
     p1.set(s.p1, i * 3)
@@ -172,6 +191,7 @@ export function createStrokeGeometry(strokes: StrokeDef[]): InstancedBufferGeome
   g.setAttribute('aP2', new InstancedBufferAttribute(p2, 3))
   g.setAttribute('aTime', new InstancedBufferAttribute(time, 4))
   g.setAttribute('aExtra', new InstancedBufferAttribute(extra, 2))
+  g.setAttribute('aGroup', new InstancedBufferAttribute(group, 2))
   g.instanceCount = strokes.length
   // Positions are computed in the shader; never cull.
   g.boundingSphere = new Sphere(new Vector3(), 1e4)

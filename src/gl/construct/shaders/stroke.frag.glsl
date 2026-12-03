@@ -7,6 +7,11 @@ uniform vec3 uSignal;
 uniform float uAlpha;
 uniform float uInvert;
 uniform float uSnapId;
+#ifdef LENS_MASK
+// Work x-ray: drawn only inside the cursor lens.
+uniform vec3 uPointer;
+uniform float uLensRadius;
+#endif
 
 varying float vS;
 varying float vDraw;
@@ -41,6 +46,14 @@ void main() {
     col = uSignal;
     a = 1.0;
   }
+
+#ifdef LENS_MASK
+  float lensD = length(gl_FragCoord.xy - uPointer.xy);
+  float lensR = uLensRadius * uPointer.z;
+  float inLens = 1.0 - smoothstep(lensR - 1.0, lensR + 1.0, lensD);
+  if (inLens <= 0.001) discard;
+  a *= inLens;
+#endif
 
   gl_FragColor = vec4(col, a * cover * vFade * uAlpha);
   #include <colorspace_fragment>

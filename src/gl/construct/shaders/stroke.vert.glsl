@@ -18,6 +18,13 @@ uniform float uLensRadius;
 uniform float uLensPush;
 uniform float uWarp;
 uniform float uWarpPhase;
+#ifdef GROUPED
+// Index: every stroke belongs to one arch. Per arch: placement (xyz, scale) and four
+// reveal channels (plan, centring, dimensions, construction) that replace uProgress.
+attribute vec2 aGroup;
+uniform vec4 uGroupXf[GROUPS];
+uniform vec4 uGroupT[GROUPS];
+#endif
 
 varying float vS;
 varying float vDraw;
@@ -31,8 +38,11 @@ varying float vTip;
 
 #define PI 3.141592653589793
 
+// Progress this stroke is drawn against (uProgress, or its group's channel).
+float gProgress;
+
 float drawOf() {
-  float d = clamp((uProgress - aTime.x) / max(aTime.y - aTime.x, 1e-5), 0.0, 1.0);
+  float d = clamp((gProgress - aTime.x) / max(aTime.y - aTime.x, 1e-5), 0.0, 1.0);
   return d * d * (3.0 - 2.0 * d);
 }
 
@@ -66,6 +76,13 @@ vec3 warp(vec3 p) {
 }
 
 vec4 project(vec3 p) {
+#ifdef GROUPED
+  int gi = int(aGroup.x + 0.5);
+  if (aGroup.x > -0.5) {
+    vec4 xf = uGroupXf[gi];
+    p = xf.xyz + p * xf.w;
+  }
+#endif
   return projectionMatrix * modelViewMatrix * vec4(warp(p), 1.0);
 }
 
@@ -82,6 +99,14 @@ vec2 lens(vec2 px) {
 }
 
 void main() {
+  gProgress = uProgress;
+#ifdef GROUPED
+  if (aGroup.x > -0.5) {
+    vec4 gt = uGroupT[int(aGroup.x + 0.5)];
+    float ch = aGroup.y;
+    gProgress = ch < 0.5 ? gt.x : ch < 1.5 ? gt.y : ch < 2.5 ? gt.z : gt.w;
+  }
+#endif
   float s = position.x;
   float side = position.y;
   float draw = drawOf();
@@ -134,7 +159,7 @@ void main() {
   // Fade window: construction aids settle to a ghost once they've done their job.
   float fade = 1.0;
   if (aTime.w > aTime.z) {
-    float f = clamp((uProgress - aTime.z) / (aTime.w - aTime.z), 0.0, 1.0);
+    float f = clamp((gProgress - aTime.z) / (aTime.w - aTime.z), 0.0, 1.0);
     fade = mix(1.0, aExtra.x, f * f * (3.0 - 2.0 * f));
   }
   // The compass arm only exists while it sweeps.

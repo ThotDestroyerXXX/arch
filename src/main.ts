@@ -4,12 +4,19 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/hero.css'
 import './styles/construct.css'
+import './styles/work.css'
+import './styles/index.css'
 
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { createConstructHud } from './construct/hud'
 import { CHAPTERS } from './construct/schedule'
 import { createConstructTimeline } from './construct/timeline'
+import { createCatalogue } from './index/catalogue'
+import { createIndexHud } from './index/hud'
+import { indexSubject } from './index/overlay'
+import { createIndexPointer } from './index/pointer'
+import { createIndexTimeline } from './index/timeline'
 import type { Stage } from './gl/Stage'
 import { supportsWebGL2 } from './gl/support'
 import { createCursor } from './hero/cursor'
@@ -22,7 +29,12 @@ import { splitLetters, splitWords } from './hero/splitLetters'
 import { bindAnchors } from './scroll/anchors'
 import { createScroller } from './scroll/lenis'
 import { state } from './state'
+import { createStudyDialog, openDeepLink } from './ui/studyDialog'
 import { createTheme } from './ui/theme'
+import { createWorkHud } from './work/hud'
+import { workSubject } from './work/overlay'
+import { createWorkPointer } from './work/pointer'
+import { createWorkTimeline } from './work/timeline'
 
 declare global {
   interface Window {
@@ -35,7 +47,12 @@ ScrollTrigger.config({ ignoreMobileResize: true })
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const finePointer = window.matchMedia('(pointer: fine)')
-/** ?poster → hero frame; ?poster=construct-N → chapter N's finished drawing (1–4). */
+/**
+ * ?poster → hero frame; ?poster=construct-N → chapter N's finished drawing (1–4);
+ * ?poster=work-N → study N built, mid-hold (1–4); ?poster=work-plan → the plan sheet;
+ * ?poster=index-plan|axo|elev → the Index sheet in that projection; ?poster=index-sprite →
+ * the 6 × 4 elevation plate the static cards crop from.
+ */
 const posterParam = new URLSearchParams(window.location.search).get('poster')
 
 function $(selector: string): HTMLElement {
@@ -74,6 +91,22 @@ async function addConstructLayer(stage: Stage): Promise<void> {
   await stage.compile()
 }
 
+/** The descent: a third chunk, after the drawings (it reuses their stroke shaders). */
+async function addWorkLayer(stage: Stage): Promise<void> {
+  const { WorkLayer } = await import('./gl/work/WorkLayer')
+  stage.add(new WorkLayer(stage.coarse))
+  await stage.compile()
+}
+
+/** The parallèle: a fourth chunk, after Work (it reuses the stroke and concrete shaders). */
+async function addIndexLayer(stage: Stage): Promise<void> {
+  const { IndexLayer } = await import('./gl/index/IndexLayer')
+  stage.add(new IndexLayer())
+  await stage.compile()
+}
+
+const INDEX_POSTERS: Record<string, number> = { plan: 0, axo: 1, elev: 2, sprite: 3 }
+
 function resetState(): void {
   state.idleTravel = 0
   state.morphBase = 0
@@ -81,6 +114,19 @@ function resetState(): void {
   Object.assign(state.bend, { x: 0, y: 0 })
   Object.assign(state.intro, { draw: 1, fill: 1, extrude: 1, spread: 1, dolly: 0 })
   Object.assign(state.construct, { active: false, flatten: 0, handoff: 0, progress: 0, invert: 0, scrollOut: 0, solo: -1 })
+  Object.assign(state.work, { active: false, progress: 0, scrollOut: 0, solo: -1, level: 0, speed: 0, cursor: '' })
+  Object.assign(state.work.pointer, { lens: 0, explode: 0, spin: 0 })
+  Object.assign(state.work.overlay, { open: false, study: -1, t: 0, view: 0, yaw: 0, pitch: 0.32, zoom: 1, hover: false })
+  state.work.hit.valid = false
+  const ix = state.index
+  Object.assign(ix, { live: false, active: false, handoff: 0, progress: 0, scrollOut: 0, solo: -1, hold: false })
+  Object.assign(ix, { hover: -1, select: -1, cursor: '' })
+  Object.assign(ix.morph, { a: -1, b: -1, t: 0 })
+  Object.assign(ix.overlay, { open: false, arch: -1, t: 0, view: 0, yaw: 0, pitch: 0.32, zoom: 1, hover: false })
+  ix.solid.fill(1)
+  ix.construct.fill(0)
+  ix.cells.forEach((c) => (c.valid = false))
+  ix.compass.active = false
 }
 
 function boot(): () => void {
@@ -91,7 +137,7 @@ function boot(): () => void {
     cancelled = true
     cleanups.reverse().forEach((fn) => fn())
     cleanups.length = 0
-    root.classList.remove('gl-fallback', 'gl-ready', 'poster-mode', 'construct-live')
+    root.classList.remove('gl-fallback', 'gl-ready', 'poster-mode', 'construct-live', 'work-live', 'index-live', 'study-open')
   }
 
   resetState()
@@ -106,7 +152,10 @@ function boot(): () => void {
   const soundButton = $('[data-sound-toggle]') as HTMLButtonElement
   const reveal = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'))
   const construct = $('[data-construct]')
-  const glSections = [hero, construct]
+  const work = $('[data-work]')
+  const index = $('[data-index]')
+  const studyDialog = $('[data-study-dialog]') as HTMLDialogElement
+  const glSections = [hero, construct, work, index]
 
   const split = splitLetters(titleVisual)
   cleanups.push(split.revert)
@@ -121,6 +170,11 @@ function boot(): () => void {
     root.classList.add('gl-fallback')
     cleanups.push(bindAnchors(null))
     cleanups.push(createTheme('static', construct))
+    const subjects = [workSubject(work, null), indexSubject(index, null)]
+    const dialog = createStudyDialog({ dialog: studyDialog, scroller: null, live: () => false, subjects })
+    cleanups.push(dialog.destroy)
+    cleanups.push(createCatalogue({ section: index, live: false }))
+    cleanups.push(openDeepLink(dialog, subjects, null))
     return dispose
   }
 
@@ -129,6 +183,8 @@ function boot(): () => void {
     root.classList.remove('intro-pending')
     root.classList.add('poster-mode')
     const chapter = /^construct-([1-4])$/.exec(posterParam)
+    const floor = /^work-([1-4]|plan)$/.exec(posterParam)
+    const sheet = /^index-(plan|axo|elev|sprite)$/.exec(posterParam)
     void (webgl ? createStage(glHost, glSections) : Promise.resolve(null)).then(async (stage) => {
       if (!stage || cancelled) return stage?.dispose()
       cleanups.push(() => stage.dispose())
@@ -144,6 +200,15 @@ function boot(): () => void {
           progress: ch.start + (ch.end - ch.start) * 0.985,
         })
         await addConstructLayer(stage)
+      } else if (floor) {
+        // The corridor stays out (handoff done); bone ground (lights never went out).
+        state.construct.handoff = 1
+        Object.assign(state.work, { active: true, solo: floor[1] === 'plan' ? 4 : Number(floor[1]) - 1 })
+        await addWorkLayer(stage)
+      } else if (sheet) {
+        state.construct.handoff = 1
+        Object.assign(state.index, { active: true, live: true, handoff: 1, solo: INDEX_POSTERS[sheet[1]] })
+        await addIndexLayer(stage)
       } else {
         state.idleTravel = 0.9
         state.morphBase = 1.62
@@ -175,6 +240,8 @@ function boot(): () => void {
   // The construction section is pinned and drawn live only with WebGL; otherwise it
   // stays the static, illustrated version.
   let scrollFor: ((id: string) => number | null) | null = null
+  let workScrollFor: ((id: string) => number | null) | null = null
+  let indexScrollFor: ((id: string) => number | null) | null = null
   if (webgl) {
     root.classList.add('construct-live')
     const words = splitWords($('[data-construct-title]'))
@@ -190,15 +257,75 @@ function boot(): () => void {
     cleanups.push(timeline.kill)
     cleanups.push(createConstructHud(construct))
     scrollFor = timeline.scrollFor
+
+    // Created after the construction pin, so it is measured below that pin's spacing.
+    root.classList.add('work-live')
+    const workWords = splitWords($('[data-work-title]'))
+    cleanups.push(workWords.revert)
+    const workTimeline = createWorkTimeline({
+      section: work,
+      pin: $('[data-work-pin]'),
+      head: $('[data-work-head]'),
+      words: workWords.words,
+      lede: $('[data-work-lede]'),
+      floorTexts: Array.from(work.querySelectorAll<HTMLElement>('[data-floor-text]')),
+      caption: $('[data-plan-caption]'),
+      labels: Array.from(work.querySelectorAll<HTMLElement>('[data-plan-label]')),
+    })
+    cleanups.push(workTimeline.kill)
+    cleanups.push(createWorkHud(work))
+    workScrollFor = workTimeline.scrollFor
+
+    // Created after Work's pin. Work's plan then stays put and hands its sheet over.
+    root.classList.add('index-live')
+    state.index.live = true
+    const indexWords = splitWords($('[data-index-title]'))
+    cleanups.push(indexWords.revert)
+    const indexTimeline = createIndexTimeline({
+      section: index,
+      pin: $('[data-index-pin]'),
+      scroller,
+      head: $('[data-index-head]'),
+      words: indexWords.words,
+      lede: $('[data-index-lede]'),
+      hud: $('[data-index-hud]'),
+      caption: $('[data-index-caption]'),
+      workChrome: ['[data-work-plan]', '[data-work-hud]', '[data-work-rail]'].map((s) => $(s)),
+    })
+    cleanups.push(indexTimeline.kill)
+    cleanups.push(createIndexHud(index))
+    indexScrollFor = indexTimeline.scrollFor
   }
   cleanups.push(createTheme(webgl ? 'live' : 'static', construct))
 
-  // In-pin anchors (#construction, #roman…) resolve to timeline positions, not element offsets.
-  cleanups.push(bindAnchors(scroller, (id) => scrollFor?.(id) ?? null))
+  // In-pin anchors (#construction, #roman…, #work, #st-01…) resolve to timeline positions.
+  const resolve = (id: string) => scrollFor?.(id) ?? workScrollFor?.(id) ?? indexScrollFor?.(id) ?? null
+  cleanups.push(bindAnchors(scroller, resolve))
+
+  // The study dialog (Work's studies, the Index's arches): live model in the stage, or a
+  // poster without WebGL.
+  const subjects = [workSubject(work, workScrollFor), indexSubject(index, indexScrollFor)]
+  const dialog = createStudyDialog({
+    dialog: studyDialog,
+    scroller,
+    live: () => root.classList.contains('gl-ready') && !root.classList.contains('gl-fallback'),
+    subjects,
+  })
+  cleanups.push(dialog.destroy)
+  cleanups.push(createCatalogue({ section: index, live: webgl }))
+  if (webgl) {
+    const coarse = !finePointer.matches
+    cleanups.push(createWorkPointer({ pin: $('[data-work-pin]'), coarse, open: (i, el) => dialog.open('work', i, el) }))
+    cleanups.push(
+      createIndexPointer({ section: index, pin: $('[data-index-pin]'), coarse, open: (i, el) => dialog.open('index', i, el) }),
+    )
+  }
 
   document.fonts?.ready.then(() => {
     if (!cancelled) ScrollTrigger.refresh()
   })
+  // #work/st-0N, #index/a-NN on load: after layout settles, land on it and open it.
+  cleanups.push(openDeepLink(dialog, subjects, scroller))
 
   // ── WebGL stage (lazy) — the intro's counter runs while it downloads ──
   const stageReady = (webgl ? createStage(glHost, glSections) : Promise.resolve(null)).then((stage) => {
@@ -216,7 +343,10 @@ function boot(): () => void {
     void stage.compile().finally(() => {
       if (cancelled) return
       stage.start()
-      void addConstructLayer(stage).catch((err) => console.warn('[ARCH] Construction drawings unavailable.', err))
+      void addConstructLayer(stage)
+        .then(() => (cancelled ? undefined : addWorkLayer(stage)))
+        .then(() => (cancelled ? undefined : addIndexLayer(stage)))
+        .catch((err) => console.warn('[ARCH] Construction drawings, work or index unavailable.', err))
     })
     return stage
   })

@@ -1,5 +1,6 @@
 // Arch Morph Tunnel — portal fragment shader.
 // Matte concrete, anti-aliased hairlines from face-local coordinates, fog to the ground colour.
+// Noise, hairline() and concreteAlbedo() come from concrete.glsl (prepended).
 // Lights out (uDark): the concrete crumbles away and the frames survive as bone wireframe.
 
 uniform vec3 uBone;
@@ -9,7 +10,6 @@ uniform vec3 uConcreteDark;
 uniform vec3 uInk;
 uniform vec3 uSignal;
 uniform vec3 uLightDir;
-uniform float uLineWidth;
 uniform float uDraw;
 uniform float uFill;
 uniform float uExtrude;
@@ -29,28 +29,6 @@ varying float vVisible;
 varying float vLead;
 varying float vSeed;
 varying vec2 vCorner;
-
-float hash(vec3 p) {
-  p = fract(p * 0.3183099 + 0.1);
-  p *= 17.0;
-  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-float vnoise(vec3 x) {
-  vec3 i = floor(x);
-  vec3 f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
-    f.z
-  );
-}
-
-// Coverage of a hairline at pixel distance d from an edge.
-float hairline(float d) {
-  return 1.0 - smoothstep(uLineWidth - 0.75, uLineWidth + 0.75, d);
-}
 
 void main() {
   if (vVisible < 0.5) discard;
@@ -111,11 +89,7 @@ void main() {
   if (vKind > 1.5 && vKind < 2.5) ao = mix(0.72, 1.0, smoothstep(0.0, 1.8, vLocal.y));
 
   // Board-formed concrete: faint horizontal lift lines + soft mottling + sparse pores.
-  float lift = smoothstep(0.92, 1.0, abs(fract(vLocal.y * 1.6 + 0.5) - 0.5) * 2.0);
-  float mottle = vnoise(vLocal * 2.2 + vSeed * 7.0);
-  vec3 albedo = mix(uConcreteDark, uConcrete, 0.62 + 0.24 * mottle + 0.14 * grain);
-  float pores = smoothstep(0.86, 0.95, vnoise(vLocal * 48.0 + vSeed * 3.1));
-  albedo *= (1.0 - pores * 0.07) * (1.0 - lift * 0.035);
+  vec3 albedo = concreteAlbedo(vLocal, vSeed, grain, uConcrete, uConcreteDark);
 
   // What's left of the concrete dims as the lights go out.
   float lit = 1.0 - 0.82 * uDark;

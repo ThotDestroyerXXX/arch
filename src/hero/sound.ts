@@ -1,6 +1,10 @@
 import { gsap } from 'gsap'
 import { burstAt, chapterAt } from '../construct/schedule'
 import { state } from '../state'
+import { floorAt } from '../work/schedule'
+import type { Sfx } from '../work/schedule'
+import { onSfx } from '../work/sfx'
+import { ARCHES, FAMILIES } from '../index/content'
 
 /** Base pitch per arch typology (Hz): Roman A1, Gothic B1, Parabolic G1, Brutalist E1. */
 const TYPE_PITCH = [55, 61.74, 49, 41.2]
@@ -14,6 +18,9 @@ interface Graph {
   filter: BiquadFilterNode
   /** Dry bus for the pencil ticks (skips the drone's lowpass). */
   ticks: GainNode
+  /** Dry bus for the Work construction one-shots. */
+  hits: GainNode
+  white: AudioBuffer
   oscs: OscillatorNode[]
   noise: AudioBufferSourceNode
   lfo: OscillatorNode
@@ -47,6 +54,12 @@ function buildGraph(): Graph {
   const ticks = ctx.createGain()
   ticks.gain.value = 0.32
   ticks.connect(master)
+  const hits = ctx.createGain()
+  hits.gain.value = 0.55
+  hits.connect(master)
+  const white = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+  const wd = white.getChannelData(0)
+  for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1
 
   const base = TYPE_PITCH[0]
   const voices: Array<[OscillatorType, number, number, number]> = [
@@ -88,7 +101,121 @@ function buildGraph(): Graph {
   lfo.connect(lfoGain).connect(filter.frequency)
   lfo.start()
 
-  return { ctx, master, filter, ticks, oscs, noise, lfo }
+  return { ctx, master, filter, ticks, hits, white, oscs, noise, lfo }
+}
+
+/** A decaying sine sweep: the body of thuds, slams and steps. */
+function body(g: Graph, at: number, from: number, to: number, gain: number, decay: number): void {
+  const osc = g.ctx.createOscillator()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(from, at)
+  osc.frequency.exponentialRampToValueAtTime(to, at + decay)
+  const env = g.ctx.createGain()
+  env.gain.setValueAtTime(0.0001, at)
+  env.gain.exponentialRampToValueAtTime(gain, at + 0.006)
+  env.gain.exponentialRampToValueAtTime(0.0001, at + decay)
+  osc.connect(env).connect(g.hits)
+  osc.start(at)
+  osc.stop(at + decay + 0.02)
+}
+
+/** Filtered noise burst: grit, shatter, pour, cut. */
+function grit(g: Graph, at: number, type: BiquadFilterType, freq: number, q: number, gain: number, attack: number, decay: number): void {
+  const src = g.ctx.createBufferSource()
+  src.buffer = g.white
+  const f = g.ctx.createBiquadFilter()
+  f.type = type
+  f.frequency.value = freq
+  f.Q.value = q
+  const env = g.ctx.createGain()
+  env.gain.setValueAtTime(0.0001, at)
+  env.gain.exponentialRampToValueAtTime(gain, at + attack)
+  env.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay)
+  src.connect(f).connect(env).connect(g.hits)
+  src.start(at, Math.random() * 0.5)
+  src.stop(at + attack + decay + 0.02)
+}
+
+/** Work construction one-shots (src/work/schedule.ts sfxMarkers). */
+function oneShot(g: Graph, kind: Sfx): void {
+  const now = g.ctx.currentTime
+  switch (kind) {
+    case 'thud': // a voussoir ring landing
+      body(g, now, 120, 48, 0.55, 0.22)
+      grit(g, now, 'lowpass', 900, 0.7, 0.12, 0.003, 0.08)
+      break
+    case 'shatter':
+      grit(g, now, 'highpass', 2400, 0.6, 0.45, 0.002, 0.5)
+      body(g, now, 90, 40, 0.4, 0.3)
+      break
+    case 'clack': // stone on stone, timber on timber
+      body(g, now, 900 + Math.random() * 300, 500, 0.18, 0.05)
+      break
+    case 'creak': // chain links taking load: slow FM
+      {
+        const car = g.ctx.createOscillator()
+        const mod = g.ctx.createOscillator()
+        const modGain = g.ctx.createGain()
+        car.type = 'sawtooth'
+        car.frequency.value = 180
+        mod.frequency.setValueAtTime(7, now)
+        mod.frequency.linearRampToValueAtTime(3, now + 1.1)
+        modGain.gain.value = 60
+        mod.connect(modGain).connect(car.frequency)
+        const f = g.ctx.createBiquadFilter()
+        f.type = 'bandpass'
+        f.frequency.value = 700
+        f.Q.value = 4
+        const env = g.ctx.createGain()
+        env.gain.setValueAtTime(0.0001, now)
+        env.gain.exponentialRampToValueAtTime(0.12, now + 0.25)
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 1.2)
+        car.connect(f).connect(env).connect(g.hits)
+        car.start(now)
+        mod.start(now)
+        car.stop(now + 1.25)
+        mod.stop(now + 1.25)
+      }
+      break
+    case 'whoosh':
+      {
+        const src = g.ctx.createBufferSource()
+        src.buffer = g.white
+        const f = g.ctx.createBiquadFilter()
+        f.type = 'bandpass'
+        f.Q.value = 1.4
+        f.frequency.setValueAtTime(300, now)
+        f.frequency.exponentialRampToValueAtTime(2600, now + 0.6)
+        f.frequency.exponentialRampToValueAtTime(400, now + 1.2)
+        const env = g.ctx.createGain()
+        env.gain.setValueAtTime(0.0001, now)
+        env.gain.exponentialRampToValueAtTime(0.35, now + 0.5)
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 1.25)
+        src.connect(f).connect(env).connect(g.hits)
+        src.start(now)
+        src.stop(now + 1.3)
+      }
+      break
+    case 'step':
+      body(g, now, 70, 45, 0.35, 0.12)
+      grit(g, now, 'bandpass', 1800, 2, 0.08, 0.002, 0.05)
+      break
+    case 'slam':
+      body(g, now, 70, 28, 1, 0.7)
+      grit(g, now, 'lowpass', 1400, 0.5, 0.5, 0.002, 0.45)
+      break
+    case 'pour':
+      grit(g, now, 'lowpass', 500, 0.9, 0.3, 0.4, 1.2)
+      break
+    case 'cut':
+      grit(g, now, 'bandpass', 3200, 6, 0.25, 0.01, 0.35)
+      body(g, now + 0.3, 110, 40, 0.5, 0.3)
+      break
+    case 'land':
+      body(g, now, 220, 110, 0.25, 0.6)
+      body(g, now + 0.12, 330, 165, 0.16, 0.7)
+      break
+  }
 }
 
 /** A pencil tick: a short, bright blip with a fast exponential decay. */
@@ -122,6 +249,7 @@ export function createSound(button: HTMLButtonElement): () => void {
   let acc = 0
   let seenTicks = state.construct.ticks
   let lastTick = 0
+  let lastHit = 0
   let suspendTimer = 0
 
   button.hidden = false
@@ -151,10 +279,17 @@ export function createSound(button: HTMLButtonElement): () => void {
     if (acc < 100) return
     acc = 0
 
-    // In the drawings the chapter sets the pitch; in the corridor, the nearest portal.
+    // In the drawings the chapter sets the pitch; in the corridor, the nearest portal;
+    // in the descent, the floor's typology.
     const drawing = c.active && c.handoff > 0.5
     const chapter = drawing ? chapterAt(c.progress) : null
-    const type = chapter ? chapter.index : state.hud.type
+    const w = state.work
+    const floor = w.active && w.progress > 0.04 ? Math.min(3, Math.max(0, floorAt(w.progress))) : -1
+    // In the Index, the family of the arch under the pointer (same order as the typologies).
+    const ix = state.index
+    const hot = ix.active ? (ix.hover >= 0 ? ix.hover : ix.select >= 0 ? ix.select : ix.overlay.arch) : -1
+    const family = hot >= 0 ? FAMILIES.findIndex((f) => f.id === ARCHES[hot].family) : -1
+    const type = family >= 0 ? family : floor >= 0 ? floor : chapter ? chapter.index : state.hud.type
     // Lights out drops the drone a fourth; lights on brings it back.
     const dark = state.dark * (1 - c.invert)
     const pitch = TYPE_PITCH[type] * (1 - 0.25 * dark)
@@ -166,7 +301,8 @@ export function createSound(button: HTMLButtonElement): () => void {
     }
     const speed = Math.min(Math.abs(state.scroll.velocity) / 2500, 1)
     const burst = drawing ? burstAt(c.progress) : 0
-    const cutoff = (520 + speed * 2600 + (state.fly.approach + state.fly.pass) * 450) * (1 - 0.5 * dark) + burst * 1400
+    const cutoff =
+      (520 + speed * 2600 + (state.fly.approach + state.fly.pass) * 450) * (1 - 0.5 * dark) + burst * 1400 + w.speed * 1800
     filter.frequency.setTargetAtTime(cutoff, now, 0.25)
   }
 
@@ -182,12 +318,21 @@ export function createSound(button: HTMLButtonElement): () => void {
     seenTicks = state.construct.ticks
     fadeTo(LEVEL, 1.2)
     gsap.ticker.add(update)
+    onSfx((kind) => {
+      if (!graph || !enabled) return
+      // Rate-limit like the ticks: a fast scrub never machine-guns.
+      const now = graph.ctx.currentTime
+      if (now - lastHit < 0.045) return
+      lastHit = now
+      oneShot(graph, kind)
+    })
   }
 
   const disable = () => {
     if (!graph) return
     fadeTo(0, 0.5)
     gsap.ticker.remove(update)
+    onSfx(null)
     const g = graph
     suspendTimer = window.setTimeout(() => void g.ctx.suspend(), 900)
   }
@@ -213,6 +358,7 @@ export function createSound(button: HTMLButtonElement): () => void {
     button.removeEventListener('click', onClick)
     document.removeEventListener('visibilitychange', onVisibility)
     gsap.ticker.remove(update)
+    onSfx(null)
     window.clearTimeout(suspendTimer)
     if (graph) {
       graph.oscs.forEach((o) => o.stop())

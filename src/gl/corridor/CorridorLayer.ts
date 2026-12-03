@@ -8,6 +8,7 @@ import { PALETTE, groundUniform } from '../palette'
 import { createPortalGeometry } from '../portalGeometry'
 import type { Layer } from '../Stage'
 import portalVert from '../shaders/portal.vert.glsl?raw'
+import concrete from '../shaders/concrete.glsl?raw'
 import portalFrag from '../shaders/portal.frag.glsl?raw'
 import floorVert from '../shaders/floor.vert.glsl?raw'
 import floorFrag from '../shaders/floor.frag.glsl?raw'
@@ -65,7 +66,7 @@ export class CorridorLayer implements Layer {
     this.portalGeometry = createPortalGeometry(this.count)
     this.portalMaterial = new ShaderMaterial({
       vertexShader: portalVert,
-      fragmentShader: portalFrag,
+      fragmentShader: concrete + portalFrag,
       defines,
       side: DoubleSide,
       uniforms: {

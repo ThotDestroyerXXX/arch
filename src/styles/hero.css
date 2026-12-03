@@ -454,6 +454,17 @@
   opacity: 0;
 }
 
+/* Work x-ray lens: the ring the concrete is cut away inside (floors 01 and 04). */
+.cursor__lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1px solid var(--signal);
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform;
+}
+
 /* Snapped onto a construction point: the box becomes a ring. */
 .cursor.is-point .cursor__box {
   border-radius: 50%;
