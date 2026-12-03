@@ -5,7 +5,8 @@
 // Scenarios: desktop full motion (intro, keyboard, fly-through, CTA, context loss), the pinned
 // construction section (chapters, HUD, rail, compass cursor, theme, lights-on, context loss),
 // the Work descent (floors, HUD, rail, pointer mechanics, study overlay, deep links, plan,
-// context loss, draw calls), mobile touch, laptops, prefers-reduced-motion, JavaScript
+// context loss, draw calls), the Index (scripts/validate-index.mjs), About
+// (scripts/validate-about.mjs), mobile touch, laptops, prefers-reduced-motion, JavaScript
 // disabled, WebGL disabled. Screenshots go to outDir; any failed assertion or page error
 // exits non-zero.
 //
@@ -17,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { checkIndexDeepLink, checkIndexLayouts, checkIndexLive, checkIndexTouch, checkStaticIndex } from './validate-index.mjs'
+import { checkAboutLayouts, checkAboutLive, checkAboutTouch, checkStaticAbout, colophonChecks } from './validate-about.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const out = resolve(process.argv[2] ?? `${root}/.validation`)
@@ -850,6 +852,9 @@ try {
   await checkIndexLive(ix)
   await checkIndexDeepLink(ix)
 
+  // ── 1f. About: Section A–A (hand-off, beats, tour, hold, loop, context loss) ──
+  await checkAboutLive(ix)
+
   // ── 2. Mobile, touch ──
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
@@ -945,6 +950,10 @@ try {
   await checkIndexTouch(ix)
   await checkIndexLayouts(ix)
 
+  // ── 2d. About on touch and laptop viewports ──
+  await checkAboutTouch(ix)
+  await checkAboutLayouts(ix)
+
   // ── 3. Reduced motion ──
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
@@ -1008,6 +1017,7 @@ try {
     await page.locator('#index').scrollIntoViewIfNeeded()
     await page.screenshot({ path: `${out}/reduced-5-index.png` })
     await checkStaticIndex(page, 'reduced', { out, check })
+    await checkStaticAbout(page, 'reduced', { out, check })
     check('reduced: no page errors', errors.length === 0, errors.join(' | '))
     await ctx.close()
   }
@@ -1033,6 +1043,7 @@ try {
     check('no-js: construction chapters readable with posters', statics.texts.length === 4 && statics.texts.every((o) => o === '1') && statics.imgs === 4, JSON.stringify(statics))
     await checkStaticWork(page, 'no-js', { js: false })
     await checkStaticIndex(page, 'no-js', { js: false, check })
+    await checkStaticAbout(page, 'no-js', { js: false, out, check })
     await page.screenshot({ path: `${out}/nojs-2-work.png` })
     await ctx.close()
   }
@@ -1056,6 +1067,7 @@ try {
     await checkStaticWork(page, 'no-webgl')
     await page.screenshot({ path: `${out}/nowebgl-3-work.png` })
     await checkStaticIndex(page, 'no-webgl', { out, check })
+    await checkStaticAbout(page, 'no-webgl', { out, check })
     check('no-webgl: no page errors', errors.length === 0, errors.join(' | '))
   } finally {
     await noGl.close()
@@ -1063,6 +1075,12 @@ try {
 }
 
 server.httpServer.close()
+
+// The colophon prints this run's own count (index.html and src/about/content.ts CHECKS).
+const printed = colophonChecks()
+const total = results.length + 1
+check(`about: the colophon's check count equals this run (${total})`, printed.html === total && printed.content === total, JSON.stringify(printed))
+
 console.log(results.join('\n'))
 console.log(`\nScreenshots: ${out}`)
 if (failures.length) {

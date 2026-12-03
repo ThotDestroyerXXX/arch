@@ -5,9 +5,12 @@ import { floorAt } from '../work/schedule'
 import type { Sfx } from '../work/schedule'
 import { onSfx } from '../work/sfx'
 import { ARCHES, FAMILIES } from '../index/content'
+import { storeyAt } from '../about/frame'
 
 /** Base pitch per arch typology (Hz): Roman A1, Gothic B1, Parabolic G1, Brutalist E1. */
 const TYPE_PITCH = [55, 61.74, 49, 41.2]
+/** Section A–A: the drone steps down a scale as the descent goes down the storeys (A1 → D1). */
+const STOREY_PITCH = [55, 49, 43.65, 41.2, 36.71]
 const LEVEL = 0.16
 /** Construction ticks: at most 16 a second, however fast the scroll. */
 const TICK_GAP = 1 / 16
@@ -289,10 +292,15 @@ export function createSound(button: HTMLButtonElement): () => void {
     const ix = state.index
     const hot = ix.active ? (ix.hover >= 0 ? ix.hover : ix.select >= 0 ? ix.select : ix.overlay.arch) : -1
     const family = hot >= 0 ? FAMILIES.findIndex((f) => f.id === ARCHES[hot].family) : -1
-    const type = family >= 0 ? family : floor >= 0 ? floor : chapter ? chapter.index : state.hud.type
+    // In Section A–A, the storey the descent is on (or the one hovered in the overview).
+    const ab = state.about
+    const abHot = ab.hold ? (ab.hover >= 0 ? ab.hover : ab.select) : -1
+    const storey = ab.active && ab.progress > 0.02 ? (abHot >= 0 ? abHot : storeyAt(ab.progress)) : -1
+    const typology = family >= 0 ? family : floor >= 0 ? floor : chapter ? chapter.index : state.hud.type
+    const type = storey >= 0 ? 10 + storey : typology
     // Lights out drops the drone a fourth; lights on brings it back.
     const dark = state.dark * (1 - c.invert)
-    const pitch = TYPE_PITCH[type] * (1 - 0.25 * dark)
+    const pitch = storey >= 0 ? STOREY_PITCH[storey] : TYPE_PITCH[typology] * (1 - 0.25 * dark)
     if (type !== lastType || Math.abs(pitch - lastPitch) > 0.05) {
       lastType = type
       lastPitch = pitch

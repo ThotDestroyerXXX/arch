@@ -1,0 +1,682 @@
+/* ───────────────────────── 05 — About: Section A–A ─────────────────────────
+   Static mode (default: no JS, reduced motion, no WebGL): the section at night, a poster of
+   the cut building and the five storey cards; the foundations card is the colophon.
+   Live mode (html.about-live): one pinned viewport; the shared WebGL stage draws the
+   building, the cards ride beside the storey the camera frames, the ground goes bone →
+   dusk → ink (.is-night flips the colours with it). */
+
+/* Night: the page ends dark, like it began. */
+html:not(.about-live) .about,
+.about-live .about.is-night,
+.about-live .site-footer {
+  --ink: #e8e4dc;
+  --bone: #0e0e0d;
+  --ink-soft: rgb(232 228 220 / 0.68);
+  --ink-hair: rgb(232 228 220 / 0.22);
+}
+
+.about {
+  position: relative;
+  padding: calc(var(--header-h) + 56px) var(--gutter) 96px;
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.about__pin {
+  display: grid;
+  gap: clamp(32px, 5vw, 72px);
+}
+
+.about__hud,
+.about__marks,
+.about__cut,
+.about__caption,
+.about__cover {
+  display: none;
+}
+
+.about__title {
+  font: 600 clamp(56px, 12vw, 200px) / 0.85 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.about__title:focus {
+  outline: none;
+}
+
+.about__title:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 8px;
+}
+
+.about__lede {
+  max-width: 36ch;
+  margin-top: 20px;
+  font: 500 clamp(17px, 1.55vw, 26px) / 1.12 var(--font-display);
+  color: var(--ink-soft);
+}
+
+.about__poster {
+  margin: 0;
+}
+
+.about__poster img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #1a1a18;
+}
+
+/* ── Storey cards ── */
+
+.about__storeys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 3vw, 40px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.storey {
+  scroll-margin-top: calc(var(--header-h) + 24px);
+}
+
+.storey--foundations {
+  grid-column: 1 / -1;
+}
+
+.storey__card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  height: 100%;
+  padding: 20px 22px 22px;
+  border: 1px solid var(--ink-hair);
+}
+
+.storey__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font: 500 var(--label-size) / 1.3 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.storey__code {
+  color: var(--ink);
+}
+
+.storey__name {
+  font: 600 clamp(28px, 2.6vw, 44px) / 0.95 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.storey__rule {
+  max-width: 46ch;
+  font: 500 clamp(15px, 1.1vw, 18px) / 1.3 var(--font-display);
+}
+
+.storey__data {
+  display: grid;
+  margin: 0;
+  font: 500 var(--label-size) / 1.3 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+}
+
+.storey__data > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-top: 1px solid var(--ink-hair);
+}
+
+.storey__data dt {
+  color: var(--ink-soft);
+}
+
+.storey__data dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.storey__ref {
+  max-width: 52ch;
+  font: 500 12px / 1.45 var(--font-mono);
+  color: var(--ink-soft);
+}
+
+.storey__sub {
+  margin-top: 8px;
+  font: 500 var(--label-size) / 1.3 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.storey__rules {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
+  font: 500 clamp(15px, 1.1vw, 18px) / 1.3 var(--font-display);
+}
+
+.storey__rules li {
+  display: grid;
+  grid-template-columns: 2.4em 1fr;
+  counter-increment: rule;
+}
+
+.storey__rules li::before {
+  content: counter(rule, decimal-leading-zero);
+  font: 500 var(--label-size) / 1.9 var(--font-mono);
+  color: var(--ink-soft);
+}
+
+.storey__checks {
+  max-width: 60ch;
+  font: 500 clamp(15px, 1.1vw, 18px) / 1.3 var(--font-display);
+}
+
+.storey__now[hidden] {
+  display: none;
+}
+
+.storey__credit {
+  margin-top: 8px;
+  font: 600 clamp(20px, 1.8vw, 28px) / 1.1 var(--font-display);
+}
+
+.storey__role {
+  display: block;
+  margin-bottom: 4px;
+  font: 500 var(--label-size) / 1.3 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.storey__go {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin-top: 4px;
+  font: 500 var(--label-size) / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.storey__go::before {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: currentColor;
+  transition: width 0.35s var(--ease-out);
+}
+
+.storey__go:hover::before,
+.storey__go:focus-visible::before {
+  width: 32px;
+}
+
+.storey__go:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+/* The way back in: an orange key on the night ground. Bone on signal is only 2.6:1, so
+   the label is ink (5.7:1). */
+.storey__enter {
+  padding: 0 18px;
+  border: 1px solid var(--signal);
+  background: var(--signal);
+  color: #111;
+}
+
+.storey__enter::before {
+  background: #111;
+}
+
+/* Static rail: a compact index of the storeys. */
+.rail--about .rail__list {
+  gap: 8px 22px;
+}
+
+@media (max-width: 899px) {
+  .about__storeys {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 699px) {
+  /* The portrait poster frames the building; its empty top and bottom are cropped. */
+  .about__poster img {
+    aspect-ratio: 390 / 600;
+  }
+}
+
+/* ───────────────────────── Live (pinned, WebGL) ───────────────────────── */
+
+.about-live .about {
+  padding: 0;
+  background: transparent;
+}
+
+.about-live .about__pin {
+  position: relative;
+  display: block;
+  height: 100vh;
+  height: 100svh;
+  min-height: 540px;
+  overflow: hidden;
+}
+
+.about-live .about__poster {
+  display: none;
+}
+
+/* The drawing runs behind the header and HUD: a scrim of the ground's own colour keeps
+   them legible (src/about/hud.ts sets the colour as dusk falls, and fades it in after the
+   hand-off so the Index's sheet is taken over untouched). */
+.about-live .about__pin::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: calc(var(--header-h) + 64px);
+  background: linear-gradient(var(--about-ground, #e8e4dc) 45%, transparent);
+  opacity: var(--about-scrim, 0);
+  pointer-events: none;
+}
+
+.about-live .about__hud {
+  position: absolute;
+  inset: calc(var(--header-h) + 14px) var(--gutter) auto;
+  z-index: var(--z-hud);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font: 500 var(--label-size) / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.about-live .about__hud .hud__line {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.about-live .about__hud .hud__v {
+  color: var(--ink);
+}
+
+.about-live .about__head,
+.about-live .about__caption {
+  position: absolute;
+  left: var(--gutter);
+  bottom: clamp(24px, 6vh, 64px);
+  /* Narration only: never in the way of the cards' links under it. */
+  pointer-events: none;
+  z-index: var(--z-content);
+  max-width: min(520px, 40vw);
+  margin: 0;
+}
+
+.about-live .about__head {
+  isolation: isolate;
+}
+
+.about-live .about__head::before {
+  content: '';
+  position: absolute;
+  inset: -64px -96px -48px -64px;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bone) 86%, transparent), transparent);
+  pointer-events: none;
+}
+
+.about-live .about__title {
+  font-size: clamp(48px, 6.4vw, 112px);
+}
+
+@media (orientation: landscape) {
+  /* The head rises beside the Index's folded sheet (as the Index's head did beside Work's). */
+  .about-live .about__head {
+    max-width: calc(23.8vw - var(--gutter) - 16px);
+  }
+
+  .about-live .about__lede {
+    max-width: none;
+    font-size: clamp(15px, 1.25vw, 20px);
+  }
+}
+
+@media (orientation: landscape) and (max-aspect-ratio: 3/2) {
+  /* Near 4:3 the folded sheet is height-limited and leaves little room beside it: the head
+     lies in one row in the band under the sheet instead. */
+  .about-live .about__head {
+    display: flex;
+    align-items: flex-end;
+    gap: 28px;
+    max-width: calc(100vw - 2 * var(--gutter));
+  }
+
+  .about-live .about__title {
+    flex: none;
+    font-size: clamp(44px, 6vw, 72px);
+  }
+
+  .about-live .about__lede {
+    max-width: 34ch;
+    margin: 0 0 0.3em;
+  }
+}
+
+.about-live .about__lede,
+.about-live .about__caption {
+  opacity: 0;
+}
+
+.about-live .about__caption {
+  display: block;
+  max-width: min(340px, 30vw);
+  font: 500 var(--label-size) / 1.45 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* Rail: the five storeys, right edge. */
+.about-live .rail--about {
+  position: absolute;
+  right: var(--gutter);
+  top: 50%;
+  z-index: var(--z-content);
+  translate: 0 -50%;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+
+.about-live .about.is-railed .rail--about {
+  opacity: 1;
+}
+
+.about-live .rail--about .rail__list {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 8px 0 8px 12px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--about-ground, #e8e4dc) 88%, transparent) 22%);
+}
+
+.about-live .rail--about .rail__link {
+  flex-direction: row-reverse;
+}
+
+/* Cards: one at a time beside the framed storey (the descent), or as a drawer (the hold). */
+.about-live .about__storeys {
+  display: block;
+}
+
+.about-live .storey {
+  position: absolute;
+  left: var(--gutter);
+  bottom: clamp(24px, 6vh, 64px);
+  z-index: var(--z-content);
+  width: min(400px, 32vw);
+  opacity: 0;
+  translate: 0 18px;
+  visibility: hidden;
+  transition:
+    opacity 0.45s var(--ease-out),
+    translate 0.6s var(--ease-out),
+    visibility 0s 0.45s;
+}
+
+.about-live .storey.is-on {
+  opacity: 1;
+  translate: 0 0;
+  visibility: visible;
+  transition:
+    opacity 0.45s var(--ease-out),
+    translate 0.6s var(--ease-out),
+    visibility 0s;
+}
+
+/* Keyboard: a focused card link shows its card even off its stop. */
+.about-live .storey:focus-within {
+  opacity: 1;
+  translate: 0 0;
+  visibility: visible;
+}
+
+.about-live .storey__card {
+  gap: 10px;
+  padding: 18px 20px 20px;
+  background: var(--bone);
+}
+
+.about-live .storey--foundations {
+  width: min(460px, 36vw);
+}
+
+.about-live .storey--foundations .storey__card {
+  max-height: calc(100svh - var(--header-h) - 120px);
+  overflow: auto;
+}
+
+/* Level datums and the A–A marks ride the drawing (src/about/hud.ts places them). */
+.about-live .about__marks {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+}
+
+.about-live .about__mark,
+.about-live .about__aa {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: 500 10px / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.about-live .about__mark b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.about-live .about__mark.is-on,
+.about-live .about__aa.is-on {
+  opacity: 1;
+}
+
+.about-live .about__aa {
+  font: 600 13px / 1 var(--font-display);
+  color: var(--ink);
+}
+
+/* The cut: a keyboard slider in the hold; the pointer drags anywhere over the building. */
+.about-live .about__cut {
+  display: flex;
+  position: absolute;
+  left: 50%;
+  bottom: clamp(24px, 6vh, 64px);
+  z-index: var(--z-content);
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 16px;
+  translate: -50% 0;
+  border: 1px solid var(--ink-hair);
+  background: var(--bone);
+  font: 500 var(--label-size) / 1 var(--font-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s var(--ease-out),
+    visibility 0s 0.35s;
+}
+
+.about-live .about__cut::before,
+.about-live .about__cut::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-left: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  rotate: 45deg;
+}
+
+.about-live .about__cut::after {
+  rotate: -135deg;
+}
+
+.about-live .about.is-hold .about__cut {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.35s var(--ease-out),
+    visibility 0s;
+}
+
+.about-live .about__cut:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* An open drawer's card takes the caption's place in the hold (and the slider's on phones:
+   the section itself still takes the drag). */
+.about-live .about.is-hold:has(.storey.is-on) .about__caption {
+  visibility: hidden;
+}
+
+@media (max-width: 699px) {
+  .about-live .about.is-hold:has(.storey.is-on) .about__cut {
+    visibility: hidden;
+  }
+}
+
+/* The fall: covers the jump back to the top. */
+.about-live .about__cover {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-header) + 1);
+  background: var(--signal);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.about-live .site-footer {
+  background: var(--night);
+  color: var(--ink-soft);
+  border-top-color: var(--ink-hair);
+}
+
+/* WebGL lost: the night poster stands in for the live drawing. */
+.about-live.gl-fallback .about__pin {
+  background: #0e0e0d url('/poster/about-night-desktop.jpg') center / cover no-repeat;
+}
+
+.about-live.gl-fallback .about__marks,
+.about-live.gl-fallback .about__cut {
+  display: none;
+}
+
+/* Small screens and short viewports: the colophon in two parts — the rules and the checks
+   at the L05 stop, the live numbers, credit and the way back in at the portal. */
+@media (max-width: 699px), (max-height: 820px) {
+  .about-live .about:not(.is-portal) .storey--foundations :is(.storey__now, .storey__credit, .storey__enter) {
+    display: none;
+  }
+
+  .about-live .about.is-portal .storey--foundations :is(.storey__rule, .storey__sub--approach, .storey__rules, .storey__sub--validation, .storey__checks) {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) {
+  /* The level datums are drawn; their labels would run off the left edge. */
+  .about-live .about__mark {
+    display: none;
+  }
+
+  .about-live .about__cut {
+    bottom: calc(clamp(24px, 6vh, 64px) + 64px);
+  }
+
+  .about-live .about__head,
+  .about-live .about__caption,
+  .about-live .storey {
+    right: var(--gutter);
+    width: auto;
+    max-width: none;
+  }
+
+  .about-live .storey--foundations {
+    width: auto;
+  }
+
+  .about-live .storey__card {
+    padding: 14px 16px 16px;
+  }
+
+  .about-live .storey__rule,
+  .about-live .storey__rules {
+    font-size: 14px;
+  }
+
+  .about-live .about__hud {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .about-live .rail--about {
+    top: calc(var(--header-h) + 58px);
+    translate: 0 0;
+  }
+
+  .about-live .rail--about .rail__name {
+    display: none;
+  }
+
+  .about-live.gl-fallback .about__pin {
+    background-image: url('/poster/about-night-mobile.jpg');
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storey__go::before {
+    transition: none;
+  }
+}

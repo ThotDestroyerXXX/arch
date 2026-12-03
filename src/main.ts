@@ -6,6 +6,7 @@ import './styles/hero.css'
 import './styles/construct.css'
 import './styles/work.css'
 import './styles/index.css'
+import './styles/about.css'
 
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -17,6 +18,10 @@ import { createIndexHud } from './index/hud'
 import { indexSubject } from './index/overlay'
 import { createIndexPointer } from './index/pointer'
 import { createIndexTimeline } from './index/timeline'
+import { createAboutHud } from './about/hud'
+import { createAboutLoop } from './about/loop'
+import { createAboutPointer } from './about/pointer'
+import { createAboutTimeline } from './about/timeline'
 import type { Stage } from './gl/Stage'
 import { supportsWebGL2 } from './gl/support'
 import { createCursor } from './hero/cursor'
@@ -51,7 +56,8 @@ const finePointer = window.matchMedia('(pointer: fine)')
  * ?poster → hero frame; ?poster=construct-N → chapter N's finished drawing (1–4);
  * ?poster=work-N → study N built, mid-hold (1–4); ?poster=work-plan → the plan sheet;
  * ?poster=index-plan|axo|elev → the Index sheet in that projection; ?poster=index-sprite →
- * the 6 × 4 elevation plate the static cards crop from.
+ * the 6 × 4 elevation plate the static cards crop from; ?poster=about-night|about-day → the
+ * section overview at night (the static poster) or by day.
  */
 const posterParam = new URLSearchParams(window.location.search).get('poster')
 
@@ -105,7 +111,16 @@ async function addIndexLayer(stage: Stage): Promise<void> {
   await stage.compile()
 }
 
+/** Section A–A: a fifth chunk, after the Index (it takes the Index's sheet over). */
+async function addAboutLayer(stage: Stage): Promise<void> {
+  const { AboutLayer } = await import('./gl/about/AboutLayer')
+  stage.add(new AboutLayer(stage.coarse))
+  await stage.compile()
+}
+
 const INDEX_POSTERS: Record<string, number> = { plan: 0, axo: 1, elev: 2, sprite: 3 }
+/** Section A–A's fly-back targets, per storey. */
+const STOREY_TARGETS = ['top', 'construction', 'work', 'index', 'about-l05']
 
 function resetState(): void {
   state.idleTravel = 0
@@ -127,6 +142,13 @@ function resetState(): void {
   ix.construct.fill(0)
   ix.cells.forEach((c) => (c.valid = false))
   ix.compass.active = false
+  const ab = state.about
+  Object.assign(ab, { live: false, active: false, handoff: 0, progress: 0, scrollOut: 0, solo: -1, hold: false, dusk: 0 })
+  Object.assign(ab, { cut: 0, cutUser: 0, cutHold: 0, hover: -1, select: -1, cursor: '', fall: 0, falling: 0 })
+  ab.drawer.fill(0)
+  ab.cells.forEach((c) => (c.valid = false))
+  ab.marks.forEach((m) => (m.valid = false))
+  ab.cutMark.valid = false
 }
 
 function boot(): () => void {
@@ -137,7 +159,7 @@ function boot(): () => void {
     cancelled = true
     cleanups.reverse().forEach((fn) => fn())
     cleanups.length = 0
-    root.classList.remove('gl-fallback', 'gl-ready', 'poster-mode', 'construct-live', 'work-live', 'index-live', 'study-open')
+    root.classList.remove('gl-fallback', 'gl-ready', 'poster-mode', 'construct-live', 'work-live', 'index-live', 'about-live', 'study-open')
   }
 
   resetState()
@@ -154,8 +176,9 @@ function boot(): () => void {
   const construct = $('[data-construct]')
   const work = $('[data-work]')
   const index = $('[data-index]')
+  const about = $('[data-about]')
   const studyDialog = $('[data-study-dialog]') as HTMLDialogElement
-  const glSections = [hero, construct, work, index]
+  const glSections = [hero, construct, work, index, about]
 
   const split = splitLetters(titleVisual)
   cleanups.push(split.revert)
@@ -169,7 +192,7 @@ function boot(): () => void {
     root.classList.remove('intro-pending')
     root.classList.add('gl-fallback')
     cleanups.push(bindAnchors(null))
-    cleanups.push(createTheme('static', construct))
+    cleanups.push(createTheme('static', [construct, about]))
     const subjects = [workSubject(work, null), indexSubject(index, null)]
     const dialog = createStudyDialog({ dialog: studyDialog, scroller: null, live: () => false, subjects })
     cleanups.push(dialog.destroy)
@@ -185,6 +208,7 @@ function boot(): () => void {
     const chapter = /^construct-([1-4])$/.exec(posterParam)
     const floor = /^work-([1-4]|plan)$/.exec(posterParam)
     const sheet = /^index-(plan|axo|elev|sprite)$/.exec(posterParam)
+    const section = /^about-(night|day)$/.exec(posterParam)
     void (webgl ? createStage(glHost, glSections) : Promise.resolve(null)).then(async (stage) => {
       if (!stage || cancelled) return stage?.dispose()
       cleanups.push(() => stage.dispose())
@@ -209,6 +233,11 @@ function boot(): () => void {
         state.construct.handoff = 1
         Object.assign(state.index, { active: true, live: true, handoff: 1, solo: INDEX_POSTERS[sheet[1]] })
         await addIndexLayer(stage)
+      } else if (section) {
+        state.construct.handoff = 1
+        const night = section[1] === 'night'
+        Object.assign(state.about, { active: true, live: true, handoff: 1, solo: night ? 0 : 1, dusk: night ? 0.92 : 0 })
+        await addAboutLayer(stage)
       } else {
         state.idleTravel = 0.9
         state.morphBase = 1.62
@@ -242,6 +271,7 @@ function boot(): () => void {
   let scrollFor: ((id: string) => number | null) | null = null
   let workScrollFor: ((id: string) => number | null) | null = null
   let indexScrollFor: ((id: string) => number | null) | null = null
+  let aboutScrollFor: ((id: string) => number | null) | null = null
   if (webgl) {
     root.classList.add('construct-live')
     const words = splitWords($('[data-construct-title]'))
@@ -295,11 +325,30 @@ function boot(): () => void {
     cleanups.push(indexTimeline.kill)
     cleanups.push(createIndexHud(index))
     indexScrollFor = indexTimeline.scrollFor
+
+    // Created after the Index's pin. The Index's folded sheet stays put and hands over.
+    root.classList.add('about-live')
+    state.about.live = true
+    const aboutTimeline = createAboutTimeline({
+      section: about,
+      pin: $('[data-about-pin]'),
+      scroller,
+      head: $('[data-about-head]'),
+      title: $('[data-about-title]'),
+      lede: $('[data-about-lede]'),
+      hud: $('[data-about-hud]'),
+      caption: $('[data-about-caption]'),
+      indexChrome: ['[data-index-hud]', '[data-index-caption]', '[data-index-list]'].map((s) => $(s)),
+    })
+    cleanups.push(aboutTimeline.kill)
+    cleanups.push(createAboutHud(about, !finePointer.matches))
+    aboutScrollFor = aboutTimeline.scrollFor
   }
-  cleanups.push(createTheme(webgl ? 'live' : 'static', construct))
+  cleanups.push(createTheme(webgl ? 'live' : 'static', [construct, about]))
 
   // In-pin anchors (#construction, #roman…, #work, #st-01…) resolve to timeline positions.
-  const resolve = (id: string) => scrollFor?.(id) ?? workScrollFor?.(id) ?? indexScrollFor?.(id) ?? null
+  const resolve = (id: string) =>
+    scrollFor?.(id) ?? workScrollFor?.(id) ?? indexScrollFor?.(id) ?? aboutScrollFor?.(id) ?? null
   cleanups.push(bindAnchors(scroller, resolve))
 
   // The study dialog (Work's studies, the Index's arches): live model in the stage, or a
@@ -319,6 +368,16 @@ function boot(): () => void {
     cleanups.push(
       createIndexPointer({ section: index, pin: $('[data-index-pin]'), coarse, open: (i, el) => dialog.open('index', i, el) }),
     )
+    // Section A–A: a storey flies back to its section of the site; the portal loops.
+    const go = (i: number) => {
+      const id = STOREY_TARGETS[i]
+      const y = id === 'top' ? 0 : resolve(id)
+      const el = document.getElementById(id)
+      if (y === null && !el) return
+      scroller.lenis.scrollTo(y ?? el!, { duration: 2.4 })
+    }
+    cleanups.push(createAboutPointer({ section: about, pin: $('[data-about-pin]'), coarse, go }))
+    cleanups.push(createAboutLoop({ cover: $('[data-about-cover]'), enter: $('[data-about-enter]'), scroller, top: $('#top') }))
   }
 
   document.fonts?.ready.then(() => {
@@ -346,7 +405,8 @@ function boot(): () => void {
       void addConstructLayer(stage)
         .then(() => (cancelled ? undefined : addWorkLayer(stage)))
         .then(() => (cancelled ? undefined : addIndexLayer(stage)))
-        .catch((err) => console.warn('[ARCH] Construction drawings, work or index unavailable.', err))
+        .then(() => (cancelled ? undefined : addAboutLayer(stage)))
+        .catch((err) => console.warn('[ARCH] Construction drawings, work, index or about unavailable.', err))
     })
     return stage
   })

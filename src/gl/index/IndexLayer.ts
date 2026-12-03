@@ -21,12 +21,27 @@ import {
 } from 'three'
 import type { BufferGeometry, Material } from 'three'
 import { ARCHES, COUNT } from '../../index/content'
-import { EY, STARRED, WORK_K, createFrame, frameAt, gridDims } from '../../index/layout'
+import {
+  EY,
+  MARGIN_DIALOG_LAND,
+  MARGIN_DIALOG_PORT,
+  MARGIN_LAND,
+  MARGIN_LAND_HOLD,
+  MARGIN_PORT,
+  MARGIN_PORT_HOLD,
+  STARRED,
+  WORK_K,
+  createFrame,
+  frameAt,
+  gridDims,
+} from '../../index/layout'
 import type { Cat } from '../../index/layout'
 import { B, HOLD_AT, clamp01, smooth } from '../../index/schedule'
 import { state } from '../../state'
 import { PALETTE, groundUniform } from '../palette'
 import type { Layer } from '../Stage'
+import { OrthoRig } from '../ortho'
+import type { Fit, Margins } from '../ortho'
 import { createStrokeGeometry } from '../construct/strokes'
 import type { Sketch } from '../construct/strokes'
 import strokeVert from '../construct/shaders/stroke.vert.glsl?raw'
@@ -46,15 +61,6 @@ type U = Record<string, { value: unknown }>
 
 const LIGHT = new Vector3(-0.45, 0.72, 0.55).normalize()
 const SAMPLES = 24
-/** Usable part of the screen for the sheet (fractions): HUD on top, copy and controls below. */
-const MARGIN_LAND = { l: 0.05, r: 0.05, t: 0.13, b: 0.2 }
-const MARGIN_PORT = { l: 0.05, r: 0.05, t: 0.13, b: 0.27 }
-/** In the catalogue hold the controls take the bottom (two rows; four on phones). */
-const MARGIN_LAND_HOLD = { l: 0.05, r: 0.05, t: 0.13, b: 0.24 }
-const MARGIN_PORT_HOLD = { l: 0.05, r: 0.05, t: 0.13, b: 0.34 }
-/** Dialog: the model keeps the part of the screen the panel leaves. */
-const MARGIN_DIALOG_LAND = { l: 0.04, r: 0.4, t: 0.12, b: 0.1 }
-const MARGIN_DIALOG_PORT = { l: 0.06, r: 0.06, t: 0.08, b: 0.62 }
 const PX_PER_M_96DPI = 1 / 0.000264583
 
 interface StrokeSet {
@@ -62,11 +68,6 @@ interface StrokeSet {
   material: ShaderMaterial
   xf: Vector4[]
   t: Vector4[]
-}
-
-interface Fit {
-  target: Vector3
-  halfH: number
 }
 
 /**
@@ -97,11 +98,8 @@ export class IndexLayer implements Layer {
   private readonly bend = { x: 0, y: 0 }
   private readonly fitA: Fit = { target: new Vector3(), halfH: 1 }
   private readonly fitB: Fit = { target: new Vector3(), halfH: 1 }
-  private readonly right = new Vector3()
-  private readonly up = new Vector3()
-  private readonly fwd = new Vector3()
+  private readonly rig = new OrthoRig()
   private readonly v = new Vector3()
-  private readonly corner = new Vector3()
   private readonly orbit = { yaw: 0.6, pitch: 0.32, zoom: 1, arch: -1 }
   private readonly soloCat: Cat
   /** Build per type last frame: a keystone landing clacks (forward scroll only, rate-limited). */
@@ -290,6 +288,8 @@ export class IndexLayer implements Layer {
   resize(width: number, height: number): void {
     this.width = width
     this.height = height
+    this.rig.width = width
+    this.rig.height = height
     this.syncResolution()
   }
 
@@ -298,76 +298,6 @@ export class IndexLayer implements Layer {
       ;(s.material.uniforms.uResolution.value as Vector2).set(this.width * this.dpr, this.height * this.dpr)
       s.material.uniforms.uDpr.value = this.dpr
     }
-  }
-
-  // ── Camera ──
-
-  private basis(yaw: number, pitch: number): void {
-    const cp = Math.cos(pitch)
-    const sp = Math.sin(pitch)
-    const cy = Math.cos(yaw)
-    const sy = Math.sin(yaw)
-    this.right.set(cy, 0, -sy)
-    this.up.set(-sp * sy, cp, -sp * cy)
-    this.fwd.set(-cp * sy, -sp, -cp * cy)
-  }
-
-  /**
-   * Orthographic fit of a world box at the current basis, inside the usable part of the
-   * screen (margins as fractions). Writes the target (on the box's mid depth) and half height.
-   */
-  private fit(box: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }, m: typeof MARGIN_LAND, out: Fit, pad = 1.04): Fit {
-    let u0 = Infinity
-    let u1 = -Infinity
-    let v0 = Infinity
-    let v1 = -Infinity
-    let w0 = Infinity
-    let w1 = -Infinity
-    for (let i = 0; i < 8; i++) {
-      const c = this.corner.set(i & 1 ? box.x1 : box.x0, i & 2 ? box.y1 : box.y0, i & 4 ? box.z1 : box.z0)
-      const u = c.dot(this.right)
-      const v = c.dot(this.up)
-      const w = c.dot(this.fwd)
-      u0 = Math.min(u0, u)
-      u1 = Math.max(u1, u)
-      v0 = Math.min(v0, v)
-      v1 = Math.max(v1, v)
-      w0 = Math.min(w0, w)
-      w1 = Math.max(w1, w)
-    }
-    const aspect = this.width / this.height
-    const availW = 1 - m.l - m.r
-    const availH = 1 - m.t - m.b
-    const halfH = Math.max((v1 - v0) / 2 / availH, (u1 - u0) / 2 / (availW * aspect)) * pad
-    const du = (m.l - m.r) * halfH * aspect
-    const dv = (m.b - m.t) * halfH
-    const cu = (u0 + u1) / 2 - du
-    const cv = (v0 + v1) / 2 - dv
-    out.target
-      .copy(this.right)
-      .multiplyScalar(cu)
-      .addScaledVector(this.up, cv)
-      .addScaledVector(this.fwd, (w0 + w1) / 2)
-    out.halfH = halfH
-    return out
-  }
-
-  private place(target: Vector3, halfH: number, depth: number, shiftY: number): void {
-    const cam = this.camera
-    const aspect = this.width / this.height
-    const dist = depth + 20
-    cam.position.copy(target).addScaledVector(this.fwd, -dist)
-    cam.up.copy(this.up)
-    cam.lookAt(this.v.copy(target))
-    cam.left = -halfH * aspect
-    cam.right = halfH * aspect
-    cam.top = halfH
-    cam.bottom = -halfH
-    cam.near = 0.5
-    cam.far = dist * 2 + depth * 2
-    cam.setViewOffset(this.width, this.height, 0, shiftY, this.width, this.height)
-    cam.updateProjectionMatrix()
-    cam.updateMatrixWorld()
   }
 
   // ── Frame ──
@@ -380,6 +310,8 @@ export class IndexLayer implements Layer {
     if (solo < 0 && !overlay) {
       if (!ix.active) return false
       if (ix.progress <= 0 && ix.handoff <= 0) return false
+      // About has taken the sheet over.
+      if (state.about.handoff >= 1) return false
     }
 
     const portrait = this.width < this.height
@@ -448,16 +380,16 @@ export class IndexLayer implements Layer {
     const tilt = Math.sin(Math.min(pitch, Math.PI / 2 - pitch) * 2)
     yaw += this.bend.x * 0.035 * tilt
     pitch += this.bend.y * 0.025 * tilt
-    this.basis(yaw, pitch)
+    this.rig.basis(yaw, pitch)
     const m = this.margins(portrait ? MARGIN_PORT : MARGIN_LAND, portrait ? MARGIN_PORT_HOLD : MARGIN_LAND_HOLD, f.catalogue)
-    const fit = this.fit(cam.box, m, this.fitA)
+    const fit = this.rig.fit(cam.box, m, this.fitA)
     let target = fit.target
     let halfH = fit.halfH
     let shiftY = 0
 
     // Truck: a close window sliding along the strip.
     if (cam.truck > 0) {
-      const w = this.fit({ x0: cam.truckX - 2.4, x1: cam.truckX + 2.4, y0: 0, y1: EXTENT.y, z0: 0, z1: 0 }, m, this.fitB)
+      const w = this.rig.fit({ x0: cam.truckX - 2.4, x1: cam.truckX + 2.4, y0: 0, y1: EXTENT.y, z0: 0, z1: 0 }, m, this.fitB)
       target.lerp(w.target, cam.truck)
       halfH = halfH * Math.pow(w.halfH / halfH, cam.truck)
     }
@@ -477,7 +409,7 @@ export class IndexLayer implements Layer {
     if (solo === 3) {
       const { cols, rows } = gridDims(portrait)
       const cw = EXTENT.x * 2 + 0.2
-      this.basis(0, 0)
+      this.rig.basis(0, 0)
       target = this.v.set(0, rows * EY * 0.5 - 0.275, 0)
       halfH = Math.max(rows * EY * 0.5, (cols * cw * 0.5) / (this.width / this.height))
     }
@@ -492,12 +424,13 @@ export class IndexLayer implements Layer {
       // Blend the basis toward the orbit's.
       const oy = this.orbit.yaw
       const op = this.orbit.pitch
-      this.basis(yaw + (oy - yaw) * e, pitch + (op - pitch) * e)
+      this.rig.basis(yaw + (oy - yaw) * e, pitch + (op - pitch) * e)
     }
 
-    shiftY += solo < 0 ? ix.scrollOut : 0
+    // The folded sheet scrolls away with the page, unless About takes it over in place.
+    shiftY += solo < 0 && !state.about.live ? ix.scrollOut : 0
     const span = Math.max(cam.box.x1 - cam.box.x0, cam.box.z1 - cam.box.z0, cam.box.y1 - cam.box.y0)
-    this.place(target, halfH, span + 10, shiftY)
+    this.rig.place(this.camera, target, halfH, span + 10, shiftY)
 
     // Section in the dialog: cut at the arch's mid depth, seen from the front.
     const clip = this.su.uClip.value as Vector4
@@ -523,7 +456,7 @@ export class IndexLayer implements Layer {
 
   private readonly mix = { l: 0, r: 0, t: 0, b: 0 }
 
-  private margins(a: typeof MARGIN_LAND, b: typeof MARGIN_LAND, t: number): typeof MARGIN_LAND {
+  private margins(a: Margins, b: Margins, t: number): Margins {
     const m = this.mix
     m.l = a.l + (b.l - a.l) * t
     m.r = a.r + (b.r - a.r) * t
@@ -571,8 +504,8 @@ export class IndexLayer implements Layer {
     const s = ty0.s
     const b = pr.bounds
     const d = pr.depth / 2 + 0.06
-    this.basis(ob.yaw, ob.pitch)
-    const fit = this.fit(
+    this.rig.basis(ob.yaw, ob.pitch)
+    const fit = this.rig.fit(
       { x0: ty0.x + b.x0 * s, x1: ty0.x + b.x1 * s, y0: ty0.y - 0.2 * s, y1: ty0.y + b.y1 * s, z0: ty0.z - d * s, z1: ty0.z + d * s },
       portrait ? MARGIN_DIALOG_PORT : MARGIN_DIALOG_LAND,
       this.orbitOut,

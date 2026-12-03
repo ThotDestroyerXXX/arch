@@ -470,40 +470,6 @@
   border-radius: 50%;
 }
 
-/* ───────────────────────── Section stubs (temporary) ───────────────────────── */
-
-.stub {
-  display: grid;
-  align-content: start;
-  gap: 18px;
-  min-height: 80vh;
-  padding: calc(var(--header-h) + 40px) var(--gutter) 56px;
-  border-top: 1px solid var(--ink-hair);
-  /* Opaque: slides over the fixed WebGL stage. */
-  background: var(--bone);
-}
-
-.stub__index {
-  font: 500 var(--label-size) / 1 var(--font-mono);
-  letter-spacing: var(--label-track);
-  color: var(--ink-soft);
-}
-
-.stub__title {
-  font: 600 clamp(56px, 12vw, 200px) / 0.85 var(--font-display);
-  letter-spacing: -0.035em;
-}
-
-.stub__title:focus-visible {
-  outline-offset: 8px;
-}
-
-.stub__note {
-  max-width: 40ch;
-  font-size: clamp(16px, 1.3vw, 20px);
-  color: var(--ink-soft);
-}
-
 .site-footer {
   display: flex;
   flex-wrap: wrap;

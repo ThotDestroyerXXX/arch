@@ -184,6 +184,56 @@ export const state = {
     },
   },
 
+  /** Section 5, "About": Section A–A, the site drawn as one building (src/about). */
+  about: {
+    /** The WebGL layer exists (the Index's sheet then stays put and hands off to it). */
+    live: false,
+    /** The section is anywhere near the viewport. */
+    active: false,
+    /** Release: the Index's plan sheet cross-fades into the About layer, 0 → 1. */
+    handoff: 0,
+    /** Main pinned timeline progress, 0 → 1 (src/about/schedule.ts). */
+    progress: 0,
+    /** CSS px the section has scrolled past the end of its pin. */
+    scrollOut: 0,
+    /** Poster capture: 0 overview at night · 1 overview at day. −1 = normal. */
+    solo: -1,
+    /** The overview hold: cut, drawers and fly-back enabled. */
+    hold: false,
+    /** Night 0 → 1 (Stage ground, header theme, line colour). */
+    dusk: 0,
+    /** Section cut, world x: storeys are open left of it. User value in the hold. */
+    cut: 0,
+    cutUser: 0,
+    /** 0 → 1: the user's cut is in charge (the hold), else the scripted sweep. */
+    cutHold: 0,
+    /** Hovered / focused / selected storey (−1 none) and the eased drawer per storey. */
+    hover: -1,
+    select: -1,
+    drawer: [0, 0, 0, 0, 0],
+    /** Storey screen rects (CSS px), projected by the layer each frame. */
+    cells: Array.from({ length: 5 }, () => ({ x: 0, y: 0, w: 0, h: 0, valid: false })),
+    /** Level datum anchors (CSS px, left of the building) and the A–A marks. */
+    marks: Array.from({ length: 5 }, () => ({ x: 0, y: 0, valid: false })),
+    cutMark: { x: 0, top: 0, bottom: 0, valid: false },
+    /** Screen x (CSS px) of the section's left and right ends at the cut face (cut drag). */
+    axis: { x0: 0, x1: 1 },
+    /** Screen y (CSS px) of ▽ ±0.00 and ▽ −10.00 at the cut face (the cursor's level). */
+    levels: { y0: 0, y1: 1 },
+    /** HUD readouts written by the layer. */
+    read: { view: 'Plan', scale: 0, level: 0, storey: -1 },
+    /** Counts read from the builders (validated against the cards). */
+    counts: { portals: 0, strokes: 0, points: 0, blocks: 0, stones: 0 },
+    /** Cursor label override ('' = default readout). */
+    cursor: '',
+    /** Loop: the fall meter 0 → 1 (overscroll at the page end), and the fall itself. */
+    fall: 0,
+    falling: 0,
+  },
+
+  /** Renderer numbers, published by the Stage (the foundations card reads them). */
+  stage: { draws: 0, frameMs: 0, dpr: 1 },
+
   scroll: {
     /** Corridor distance the fly-through covers; recomputed while at rest. */
     distance: 24,

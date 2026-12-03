@@ -22,6 +22,15 @@ const GAP_TRUE = 4
 /** The four Work studies, in the order of Work's 2 × 2 sheet (TL, TR, BL, BR). */
 export const STARRED = [0, 6, 12, 18]
 
+/** Usable part of the screen for the sheet (fractions): HUD on top, copy and controls below. */
+export const MARGIN_LAND = { l: 0.05, r: 0.05, t: 0.13, b: 0.2 }
+export const MARGIN_PORT = { l: 0.05, r: 0.05, t: 0.13, b: 0.27 }
+/** In the catalogue hold the controls take the bottom (two rows; four on phones). */
+export const MARGIN_LAND_HOLD = { l: 0.05, r: 0.05, t: 0.13, b: 0.24 }
+export const MARGIN_PORT_HOLD = { l: 0.05, r: 0.05, t: 0.13, b: 0.34 }
+/** Dialog: the model keeps the part of the screen the panel leaves. */
+export const MARGIN_DIALOG_LAND = { l: 0.04, r: 0.4, t: 0.12, b: 0.1 }
+export const MARGIN_DIALOG_PORT = { l: 0.06, r: 0.06, t: 0.08, b: 0.62 }
 export const ISO_PITCH = Math.atan(1 / Math.SQRT2) // 35.26°
 export const ISO_YAW = Math.PI / 4
 

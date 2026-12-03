@@ -2,6 +2,7 @@ import { gsap } from 'gsap'
 import { Color, WebGLRenderer } from 'three'
 import type { Camera, Scene } from 'three'
 import { state } from '../state'
+import { nightOf } from '../about/schedule'
 import { PALETTE, groundUniform } from './palette'
 
 /** One scene drawn into the shared stage. Layers draw in the order they were added. */
@@ -76,6 +77,8 @@ export class Stage {
     })
     this.renderer.setPixelRatio(dpr)
     this.renderer.autoClear = false
+    // Counted per frame (all layers), published for the About colophon's live numbers.
+    this.renderer.info.autoReset = false
 
     this.canvas = this.renderer.domElement
     this.canvas.setAttribute('aria-hidden', 'true')
@@ -181,15 +184,19 @@ export class Stage {
   private readonly tick = (_time: number, deltaMs: number): void => {
     this.draw(Math.min(deltaMs / 1000, 1 / 20))
     this.adaptQuality(deltaMs)
+    const s = state.stage
+    s.frameMs += (Math.min(deltaMs, 100) - s.frameMs) * 0.1
   }
 
   private draw(dt: number): void {
     state.time += dt
     // Bone → night as the lights go out, back to bone when they come on again.
     const ground = groundUniform.value
-    ground.copy(BONE).lerp(NIGHT, state.dark).lerp(BONE, state.construct.invert)
+    // About: dusk falls again on the way down to the foundations.
+    ground.copy(BONE).lerp(NIGHT, state.dark).lerp(BONE, state.construct.invert).lerp(NIGHT, nightOf(state.about.dusk))
 
     const r = this.renderer
+    r.info.reset()
     r.setClearColor(ground, 1)
     r.clear()
     for (const layer of this.layers) {
@@ -197,6 +204,8 @@ export class Stage {
       r.clearDepth()
       r.render(layer.scene, layer.camera)
     }
+    state.stage.draws = r.info.render.calls
+    state.stage.dpr = r.getPixelRatio()
   }
 
   /** One-shot: drop DPR to 1 if the first second after the intro runs slow. */

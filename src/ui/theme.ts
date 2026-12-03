@@ -7,7 +7,7 @@ import { state } from '../state'
  * - live: follows the lights (state.dark, then the construction finale's invert);
  * - static: follows the dark section passing under the header.
  */
-export function createTheme(mode: 'live' | 'static', darkSection: HTMLElement): () => void {
+export function createTheme(mode: 'live' | 'static', darkSections: HTMLElement[]): () => void {
   const root = document.documentElement
   let dark = false
   const set = (next: boolean) => {
@@ -17,11 +17,12 @@ export function createTheme(mode: 'live' | 'static', darkSection: HTMLElement): 
     else delete root.dataset.theme
   }
 
-  const underHeader = () => {
-    const r = darkSection.getBoundingClientRect()
-    const line = 32 // middle of the header
-    return r.top <= line && r.bottom >= line && !darkSection.classList.contains('is-lit')
-  }
+  const underHeader = () =>
+    darkSections.some((s) => {
+      const r = s.getBoundingClientRect()
+      const line = 32 // middle of the header
+      return r.top <= line && r.bottom >= line && !s.classList.contains('is-lit')
+    })
 
   if (mode === 'live') {
     // With WebGL gone the hero is a bone poster: fall back to the section's position.
@@ -29,7 +30,7 @@ export function createTheme(mode: 'live' | 'static', darkSection: HTMLElement): 
       set(
         root.classList.contains('gl-fallback')
           ? underHeader()
-          : state.dark > 0.5 && state.construct.invert < 0.5,
+          : (state.dark > 0.5 && state.construct.invert < 0.5) || (state.about.active && state.about.dusk > 0.5),
       )
     gsap.ticker.add(tick)
     return () => {

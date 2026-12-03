@@ -11,6 +11,7 @@
 //   index-axo-{desktop,mobile}.jpg         the Index catalogue in axonometric (context lost)
 //   index-sprite.jpg                       6 × 4 elevations, one per static card (each cell
 //                                          1.716 × 2.239 modules: the viewport keeps that)
+//   about-night-{desktop,mobile}.jpg       Section A–A at night, cut open, the route drawn
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
@@ -37,6 +38,8 @@ const targets = [
   { name: 'index-axo-desktop', query: 'poster=index-axo', ...DESKTOP },
   { name: 'index-axo-mobile', query: 'poster=index-axo', ...MOBILE },
   { name: 'index-sprite', query: 'poster=index-sprite', viewport: { width: 1380, height: 1200 }, scale: 2, coarse: false },
+  { name: 'about-night-desktop', query: 'poster=about-night', ...DESKTOP },
+  { name: 'about-night-mobile', query: 'poster=about-night', ...MOBILE },
 ].filter((t) => t.name.includes(filter))
 
 await mkdir(outDir, { recursive: true })

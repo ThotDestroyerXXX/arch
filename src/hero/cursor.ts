@@ -132,7 +132,9 @@ export function createCursor(reducedMotion: boolean): () => void {
         : ix.cursor
       : ''
     setLabel(
-      w.cursor
+      state.about.cursor
+        ? state.about.cursor
+        : w.cursor
         ? w.cursor
         : indexLabel
           ? indexLabel

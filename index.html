@@ -860,11 +860,146 @@
           <p class="index__caption" data-index-caption>Plan. Twenty-four footprints on one sheet.</p>
         </div>
       </section>
-      <!-- Temporary section stub: a real anchor for the nav, replaced when About is designed. -->
-      <section class="stub" id="about" aria-labelledby="about-title">
-        <p class="stub__index">03</p>
-        <h2 class="stub__title" id="about-title" tabindex="-1">About</h2>
-        <p class="stub__note">Approach, tools and process — coming after Index.</p>
+      <section class="about" id="about" aria-labelledby="about-title" data-about>
+        <div class="about__pin" data-about-pin>
+          <div class="about__hud" aria-hidden="true" data-about-hud>
+            <div class="hud__line">
+              <span class="hud__k">View</span> <span class="hud__v" data-a-view>Plan</span>
+              <span class="hud__k">·</span> <span class="hud__k">Scale</span> <span class="hud__v" data-a-scale>1:100</span>
+            </div>
+            <div class="hud__line hud__line--measure">
+              <span class="hud__k">Level</span> <span class="hud__v" data-a-level>▽ −28.00</span>
+              <span class="hud__k">·</span> <span class="hud__k">Storey</span> <span class="hud__v" data-a-storey>L04</span>
+            </div>
+          </div>
+
+          <div class="about__head" data-about-head>
+            <h2 class="about__title" id="about-title" tabindex="-1">
+              <span class="sr-only">About</span>
+              <span class="about__title-visual" aria-hidden="true" data-about-title>About</span>
+            </h2>
+            <p class="about__lede" data-about-lede>Section A–A through ARCH: the whole site drawn as one building, five storeys deep. How it was made, and what it stands on.</p>
+          </div>
+
+          <figure class="about__poster">
+            <picture>
+              <source media="(max-width: 699px)" srcset="/poster/about-night-mobile.jpg" width="780" height="1688" />
+              <img src="/poster/about-night-desktop.jpg" width="1920" height="1080" loading="lazy" decoding="async"
+                alt="Section A–A through ARCH at night: one concrete building cut open, five storeys deep. The corridor of portals at ground level, the drawing office, the four-floor shaft of studies, the archive of twenty-four arches and the foundations, with an orange route running down through every storey to the foundation portal." />
+            </picture>
+          </figure>
+
+          <nav class="rail rail--about" aria-label="Storeys" data-about-rail>
+            <ol class="rail__list">
+              <li><a class="rail__link" href="#about-l01" data-a-rail="0"><span class="rail__n">L01</span><span class="rail__name">Corridor</span></a></li>
+              <li><a class="rail__link" href="#about-l02" data-a-rail="1"><span class="rail__n">L02</span><span class="rail__name">Drawing office</span></a></li>
+              <li><a class="rail__link" href="#about-l03" data-a-rail="2"><span class="rail__n">L03</span><span class="rail__name">Shaft</span></a></li>
+              <li><a class="rail__link" href="#about-l04" data-a-rail="3"><span class="rail__n">L04</span><span class="rail__name">Archive</span></a></li>
+              <li><a class="rail__link" href="#about-l05" data-a-rail="4"><span class="rail__n">L05</span><span class="rail__name">Foundations</span></a></li>
+            </ol>
+          </nav>
+
+          <ol class="about__storeys" data-about-storeys>
+            <li class="storey" id="about-l01" data-storey="0">
+              <article class="storey__card" aria-labelledby="about-l01-title">
+                <p class="storey__meta"><span class="storey__code">L01</span> <span class="storey__level">▽ ±0.00</span> <span class="storey__section">Hero</span></p>
+                <h3 class="storey__name" id="about-l01-title">Corridor</h3>
+                <p class="storey__rule">One corridor of portals, morphing Roman → Gothic → Parabolic → Brutalist as you fly. Every profile is computed per vertex.</p>
+                <dl class="storey__data">
+                  <div><dt>Portals</dt><dd>24 (16 on touch)</dd></div>
+                  <div><dt>Profiles</dt><dd>4</dd></div>
+                  <div><dt>Signal</dt><dd>1 portal in 10</dd></div>
+                </dl>
+                <a class="storey__go" href="#top" data-a-go="0">Back to the corridor</a>
+              </article>
+            </li>
+            <li class="storey" id="about-l02" data-storey="1">
+              <article class="storey__card" aria-labelledby="about-l02-title">
+                <p class="storey__meta"><span class="storey__code">L02</span> <span class="storey__level">▽ −5.20</span> <span class="storey__section">How to draw an arch</span></p>
+                <h3 class="storey__name" id="about-l02-title">Drawing office</h3>
+                <p class="storey__rule">Every arch is drawn before it is built: compass, straightedge and set-out, stroke by stroke, bone on a dark board.</p>
+                <dl class="storey__data">
+                  <div><dt>Constructions</dt><dd>4</dd></div>
+                  <div><dt>Strokes</dt><dd data-a-count="strokes">342</dd></div>
+                  <div><dt>Construction points</dt><dd data-a-count="points">34</dd></div>
+                </dl>
+                <a class="storey__go" href="#construction" data-a-go="1">Go to the drawing office</a>
+              </article>
+            </li>
+            <li class="storey" id="about-l03" data-storey="2">
+              <article class="storey__card" aria-labelledby="about-l03-title">
+                <p class="storey__meta"><span class="storey__code">L03</span> <span class="storey__level">▽ −10.00 → ▽ −24.40</span> <span class="storey__section">Work</span></p>
+                <h3 class="storey__name" id="about-l03-title">Shaft</h3>
+                <p class="storey__rule">Four speculative studies, one per floor, each built from one kit of blocks and weighed at 24 kN/m³.</p>
+                <dl class="storey__data">
+                  <div><dt>Studies</dt><dd>4</dd></div>
+                  <div><dt>Blocks</dt><dd data-a-count="blocks">1 273</dd></div>
+                  <div><dt>Load at the plan</dt><dd>12 000 kN</dd></div>
+                </dl>
+                <p class="storey__ref">Robert Hooke, 1676: “As hangs the flexible line, so but inverted will stand the rigid arch.” ST-03’s net is hung, then inverted.</p>
+                <a class="storey__go" href="#work" data-a-go="2">Go to the studies</a>
+              </article>
+            </li>
+            <li class="storey" id="about-l04" data-storey="3">
+              <article class="storey__card" aria-labelledby="about-l04-title">
+                <p class="storey__meta"><span class="storey__code">L04</span> <span class="storey__level">▽ −28.00</span> <span class="storey__section">Index</span></p>
+                <h3 class="storey__name" id="about-l04-title">Archive</h3>
+                <p class="storey__rule">Twenty-four arch types drawn as one kit of 18 stones each, at one scale, on one sheet.</p>
+                <dl class="storey__data">
+                  <div><dt>Types</dt><dd>24</dd></div>
+                  <div><dt>Stones</dt><dd data-a-count="stones">432</dd></div>
+                  <div><dt>Draw calls</dt><dd>1</dd></div>
+                </dl>
+                <p class="storey__ref">J.-N.-L. Durand, Recueil et parallèle des édifices de tout genre, anciens et modernes, Paris, 1799–1801: every building at one scale.</p>
+                <a class="storey__go" href="#index" data-a-go="3">Go to the index</a>
+              </article>
+            </li>
+            <li class="storey storey--foundations" id="about-l05" data-storey="4">
+              <article class="storey__card" aria-labelledby="about-l05-title">
+                <p class="storey__meta"><span class="storey__code">L05</span> <span class="storey__level">▽ −33.20</span> <span class="storey__section">About</span></p>
+                <h3 class="storey__name" id="about-l05-title">Foundations</h3>
+                <p class="storey__rule">What everything above stands on.</p>
+                <h4 class="storey__sub storey__sub--approach">Approach</h4>
+                <ul class="storey__rules">
+                  <li>Procedural only: no photographs; every image is computed.</li>
+                  <li>Real geometry: every arch is set out from its rule.</li>
+                  <li>One orange element in view.</li>
+                  <li>Scroll is the clock: every sequence scrubs back.</li>
+                  <li>Static first: every section reads without WebGL, motion or JavaScript.</li>
+                </ul>
+                <h4 class="storey__sub storey__sub--validation">Validation</h4>
+                <p class="storey__checks">Checked in a real browser on a GPU: <span data-about-checks>307</span> checks across six viewports, touch, reduced motion, no JavaScript and no WebGL.</p>
+                <div class="storey__now" data-about-now hidden>
+                  <h4 class="storey__sub">Drawing now</h4>
+                  <dl class="storey__data">
+                    <div><dt>Draw calls</dt><dd data-about-draws>0</dd></div>
+                    <div><dt>Frame</dt><dd data-about-frame>0.0 ms</dd></div>
+                    <div><dt>Pixel ratio</dt><dd data-about-dpr>1</dd></div>
+                  </dl>
+                </div>
+                <p class="storey__credit"><span class="storey__role">Design &amp; code</span> Ade Chandra</p>
+                <a class="storey__go storey__enter" href="#top" data-a-go="4" data-about-enter>Enter again</a>
+              </article>
+            </li>
+          </ol>
+
+          <div class="about__cut" role="slider" tabindex="0" aria-label="Section cut" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="Open across 100%" data-about-cut hidden>
+            <span class="about__cut-label" aria-hidden="true">Drag the cut</span>
+          </div>
+
+          <div class="about__marks" aria-hidden="true" data-about-marks>
+            <span class="about__mark" data-a-mark="0">▽ ±0.00 <b>L01</b></span>
+            <span class="about__mark" data-a-mark="1">▽ −5.20 <b>L02</b></span>
+            <span class="about__mark" data-a-mark="2">▽ −24.40 <b>L03</b></span>
+            <span class="about__mark" data-a-mark="3">▽ −28.00 <b>L04</b></span>
+            <span class="about__mark" data-a-mark="4">▽ −33.20 <b>L05</b></span>
+            <span class="about__aa" data-a-aa="0">A</span>
+            <span class="about__aa" data-a-aa="1">A</span>
+          </div>
+
+          <p class="about__caption" data-about-caption>Plan. The archive floor, twenty-eight metres down.</p>
+        </div>
+        <div class="about__cover" aria-hidden="true" data-about-cover></div>
       </section>
     </main>
 
